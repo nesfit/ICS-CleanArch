@@ -39,7 +39,7 @@ public class UpdateIngredientCommandTests : ApplicationTestsBase
     }
 
     [Fact]
-    public async Task UpdateIngredientCommand_WhenOnlyNameProvided_UpdatesOnlyName()
+    public async Task UpdateIngredientCommand_WhenOnlyNameChanged_UpdatesOnlyName()
     {
         // Arrange
         var ingredient = IngredientTestSeeds.IngredientForTestOfUpdate;
@@ -47,7 +47,7 @@ public class UpdateIngredientCommandTests : ApplicationTestsBase
             Id: ingredient.Id,
             Name: "new name only",
             Description: null,
-            ImageUrl: null);
+            ImageUrl: ingredient.ImageUrl);
         var command = new UpdateIngredientCommand(request);
 
         // Act
@@ -66,7 +66,7 @@ public class UpdateIngredientCommandTests : ApplicationTestsBase
     }
 
     [Fact]
-    public async Task UpdateIngredientCommand_WhenNoFieldsProvided_DoesNotChangeAnything()
+    public async Task UpdateIngredientCommand_WhenOnlyCurrentImageProvided_DoesNotChangeAnything()
     {
         // Arrange
         var ingredient = IngredientTestSeeds.IngredientForTestOfUpdate;
@@ -74,7 +74,7 @@ public class UpdateIngredientCommandTests : ApplicationTestsBase
             Id: ingredient.Id,
             Name: null,
             Description: null,
-            ImageUrl: null);
+            ImageUrl: ingredient.ImageUrl);
         var command = new UpdateIngredientCommand(request);
 
         // Act
@@ -90,6 +90,34 @@ public class UpdateIngredientCommandTests : ApplicationTestsBase
         Assert.Equal(ingredient.Name, unchanged.Name);
         Assert.Equal(ingredient.Description, unchanged.Description);
         Assert.Equal(ingredient.ImageUrl, unchanged.ImageUrl);
+    }
+
+    [Fact]
+    public async Task UpdateIngredientCommand_WithoutImageUrl_RemovesExistingImage()
+    {
+        // Arrange
+        var ingredient = IngredientTestSeeds.IngredientForTestOfUpdate;
+        Assert.NotNull(ingredient.ImageUrl);
+        var request = new IngredientUpdateRequest(
+            Id: ingredient.Id,
+            Name: null,
+            Description: null,
+            ImageUrl: null);
+        var command = new UpdateIngredientCommand(request);
+
+        // Act
+        var result = await Mediator.Send(command);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+
+        await using var dbxAssert = await DbContextFactory.CreateDbContextAsync();
+        var updated = await dbxAssert.Ingredients
+            .SingleAsync(i => i.Id == ingredient.Id);
+
+        Assert.Equal(ingredient.Name, updated.Name);
+        Assert.Equal(ingredient.Description, updated.Description);
+        Assert.Null(updated.ImageUrl);
     }
 
     [Fact]
