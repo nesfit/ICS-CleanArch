@@ -54,7 +54,7 @@ public record Ingredient : AggregateRootBase<IngredientId>
         return Result.Success();
     }
     
-    public Result UpdateImageUrl(ImageUrl newUrl)
+    public Result UpdateImageUrl(ImageUrl? newUrl)
     {
         if (ImageUrl != newUrl)
         {

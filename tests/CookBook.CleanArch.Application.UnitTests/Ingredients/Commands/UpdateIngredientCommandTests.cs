@@ -47,17 +47,18 @@ public class UpdateIngredientCommandTests
     }
 
     [Fact]
-    public async Task UpdateIngredientCommand_WhenOnlyNameProvided_UpdatesOnlyName()
+    public async Task UpdateIngredientCommand_WhenOnlyNameChanged_UpdatesOnlyName()
     {
         // Arrange
-        var ingredient = IngredientTestData.CreateIngredient();
+        var ingredient = IngredientTestData.CreateIngredient(
+            imageUrl: ImageUrl.CreateObject("https://example.com/image.png").Value);
         var originalDescription = ingredient.Description;
         var originalImageUrl = ingredient.ImageUrl;
         var request = new IngredientUpdateRequest(
             ingredient.Id,
             "new name only",
             null,
-            null);
+            originalImageUrl);
         var command = new UpdateIngredientCommand(request);
 
         _ingredientRepositoryMock.GetByIdAsync(ingredient.Id).Returns(ingredient);
@@ -73,13 +74,42 @@ public class UpdateIngredientCommandTests
     }
 
     [Fact]
-    public async Task UpdateIngredientCommand_WhenNoFieldsProvided_DoesNotChangeAnything()
+    public async Task UpdateIngredientCommand_WhenOnlyCurrentImageProvided_DoesNotChangeAnything()
     {
         // Arrange
-        var ingredient = IngredientTestData.CreateIngredient();
+        var ingredient = IngredientTestData.CreateIngredient(
+            imageUrl: ImageUrl.CreateObject("https://example.com/image.png").Value);
         var originalName = ingredient.Name;
         var originalDescription = ingredient.Description;
         var originalImageUrl = ingredient.ImageUrl;
+        var request = new IngredientUpdateRequest(
+            ingredient.Id,
+            null,
+            null,
+            originalImageUrl);
+        var command = new UpdateIngredientCommand(request);
+
+        _ingredientRepositoryMock.GetByIdAsync(ingredient.Id).Returns(ingredient);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(originalName, ingredient.Name);
+        Assert.Equal(originalDescription, ingredient.Description);
+        Assert.Equal(originalImageUrl, ingredient.ImageUrl);
+    }
+
+    [Fact]
+    public async Task UpdateIngredientCommand_WithoutImageUrl_RemovesExistingImage()
+    {
+        // Arrange
+        var ingredient = IngredientTestData.CreateIngredient(
+            description: "description",
+            imageUrl: ImageUrl.CreateObject("https://example.com/image.png").Value);
+        var originalName = ingredient.Name;
+        var originalDescription = ingredient.Description;
         var request = new IngredientUpdateRequest(
             ingredient.Id,
             null,
@@ -96,7 +126,7 @@ public class UpdateIngredientCommandTests
         Assert.True(result.IsSuccess);
         Assert.Equal(originalName, ingredient.Name);
         Assert.Equal(originalDescription, ingredient.Description);
-        Assert.Equal(originalImageUrl, ingredient.ImageUrl);
+        Assert.Null(ingredient.ImageUrl);
     }
 
     [Fact]

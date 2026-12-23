@@ -23,9 +23,8 @@ internal sealed class UpdateIngredientCommandHandler(IRepository<Ingredient, Ing
             .Tap(ingredient => request.Request.Description is null
                 ? Result.Success()
                 : ingredient.UpdateDescription(request.Request.Description))
-            .Tap(ingredient => request.Request.ImageUrl is null
-                ? Result.Success()
-                : ingredient.UpdateImageUrl(request.Request.ImageUrl));
+            // Unlike the other fields, a missing image means that the ingredient has no image, so that it can be removed.
+            .Tap(ingredient => ingredient.UpdateImageUrl(request.Request.ImageUrl));
 
         return result.Map(ingredient => ingredient.Id);
     }
