@@ -39,6 +39,26 @@ public class UpdateRecipeCommandTests : ApplicationTestsBase
     }
 
     [Fact]
+    public async Task WithoutImageUrl_RemovesExistingImage()
+    {
+        var recipe = GetSeededRecipeByName(RecipeTestSeeds.RecipeForTestOfUpdate().Name);
+        var imageUrl = ImageUrl.CreateObject("http://example.com/image.png").Value;
+        await Mediator.Send(new UpdateRecipeCommand(CreateRequest(recipe.Id, imageUrl: imageUrl)));
+        await using (var db = await DbContextFactory.CreateDbContextAsync())
+        {
+            Assert.Equal(imageUrl, (await db.Recipes.SingleAsync(x => x.Id == recipe.Id)).ImageUrl);
+        }
+
+        var result = await Mediator.Send(new UpdateRecipeCommand(CreateRequest(recipe.Id, imageUrl: null)));
+
+        Assert.True(result.IsSuccess);
+        await using (var db = await DbContextFactory.CreateDbContextAsync())
+        {
+            Assert.Null((await db.Recipes.SingleAsync(x => x.Id == recipe.Id)).ImageUrl);
+        }
+    }
+
+    [Fact]
     public async Task WithDesiredIngredientAdded_AddsIngredient()
     {
         var recipe = GetSeededRecipeByName(RecipeTestSeeds.RecipeWithSingleIngredient().Name);
