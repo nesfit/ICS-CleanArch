@@ -1,5 +1,7 @@
 ﻿using CookBook.CleanArch.Application.ExternalInterfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 
 namespace CookBook.CleanArch.Infrastructure.Migrator;
@@ -16,9 +18,21 @@ public class DbMigrator(IDbContextFactory<CookBookDbContext> dbContextFactory, I
             dbContext.Database.EnsureDeleted();
         }
 
-        // Ensures that database is created applying the latest state
-        // Application of migration later on may fail
-        // If you want to use migrations, you should create database by calling  dbContext.Database.Migrate() instead
-        dbContext.Database.EnsureCreated();
+        if (WasCreatedWithoutMigrations(dbContext))
+        {
+            throw new InvalidOperationException(
+                "The database has no migration history, so it can not be updated. Back up the data you need, then " +
+                $"delete the file or set {nameof(DbOptions.RecreateDatabaseEachTime)} to true for one run. " +
+                $"Database: {options.Value.DatabaseFilePath}");
+        }
+
+        dbContext.Database.Migrate();
+    }
+
+    // Databases created by EnsureCreated() have tables, but no record of applied migrations.
+    private static bool WasCreatedWithoutMigrations(CookBookDbContext dbContext)
+    {
+        var creator = dbContext.GetService<IRelationalDatabaseCreator>();
+        return creator.Exists() && creator.HasTables() && !dbContext.Database.GetAppliedMigrations().Any();
     }
 }

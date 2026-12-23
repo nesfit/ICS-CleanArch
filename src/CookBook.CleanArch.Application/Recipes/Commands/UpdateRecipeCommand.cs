@@ -39,18 +39,10 @@ internal sealed class UpdateRecipeCommandHandler(
                 return Result.Failure<RecipeId>(result.Error);
         }
 
-        if (recipeRequest.ImageUrl is not null ||
-            recipeRequest.Duration is not null ||
-            recipeRequest.Type is not null)
-        {
-            var result = recipe.UpdateRest(
-                recipeRequest.ImageUrl ?? recipe.ImageUrl,
-                recipeRequest.Duration,
-                recipeRequest.Type);
-
-            if (result.IsFailure)
-                return Result.Failure<RecipeId>(result.Error);
-        }
+        // Unlike the other fields, a missing image means that the recipe has no image, so that it can be removed.
+        var restResult = recipe.UpdateRest(recipeRequest.ImageUrl, recipeRequest.Duration, recipeRequest.Type);
+        if (restResult.IsFailure)
+            return Result.Failure<RecipeId>(restResult.Error);
 
         if (recipeRequest.Ingredients is not null)
         {

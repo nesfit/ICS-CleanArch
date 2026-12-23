@@ -59,6 +59,24 @@ public class UpdateRecipeCommandTests
     }
 
     [Fact]
+    public async Task WithoutImageUrl_RemovesExistingImage()
+    {
+        // Arrange
+        var recipe = RecipeTestData.CreateRecipe(
+            imageUrl: ImageUrl.CreateObject("http://example.com/image.png").Value);
+        var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, null);
+
+        _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
+
+        // Act
+        var result = await _handler.Handle(new UpdateRecipeCommand(request), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Null(recipe.ImageUrl);
+    }
+
+    [Fact]
     public async Task WithDesiredIngredientAdded_AddsIngredient()
     {
         // Arrange
