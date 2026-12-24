@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  shared-files:
+    name: Shared files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Check that the versions differ only where they should
+        run: dotnet run tools/versions.cs
+
+  tests:
+    name: Tests (${{ matrix.version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [2-layered, 3-clean]
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      # The solution also contains the MAUI application, which can not be built on Linux.
+      - name: Test
+        run: |
+          failed=0
+          for project in tests/*/*Tests.csproj; do
+            case "$project" in *Common.Tests.csproj|*MauiApp.IntegrationTests.csproj) continue ;; esac
+            echo "::group::$project"
+            dotnet test "$project" --configuration Release || failed=1
+            echo "::endgroup::"
+          done
+          exit $failed
+
+  maui:
+    name: MAUI on Windows (${{ matrix.version }})
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [2-layered, 3-clean]
+    defaults:
+      run:
+        working-directory: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install the MAUI workload
+        run: dotnet workload install maui-windows
+      - name: Build the application
+        run: dotnet build src/CookBook.Presentation.MauiApplication --configuration Release
+      - name: Test
+        run: dotnet test tests/CookBook.Presentation.MauiApp.IntegrationTests --configuration Release

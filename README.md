@@ -27,3 +27,5 @@ Soubor, který je v obou verzích, má být stejný. Výjimky jsou v `tools/diff
 2. `dotnet run tools/versions.cs -- sync` ho zkopíruje do `3-clean`.
 3. `dotnet run tools/versions.cs` zkontroluje, že se verze liší jen tam, kde mají.
 4. Spusťte testy obou verzí.
+
+Kontrolu i testy spouští CI u každého pull requestu: na Linuxu vše kromě MAUI, na Windows sestavení a testy MAUI.
