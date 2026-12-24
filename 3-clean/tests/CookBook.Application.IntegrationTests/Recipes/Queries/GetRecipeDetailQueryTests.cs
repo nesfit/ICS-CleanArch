@@ -57,7 +57,8 @@ public class GetRecipeDetailQueryTests : BaseIntegrationTest
             Assert.Equal(expectedIngredientAmount.Amount, actualIngredientAmount.Amount);
             Assert.Equal(expectedIngredientAmount.Unit, actualIngredientAmount.Unit);
             Assert.Equal(expectedIngredientAmount.IngredientId, actualIngredientAmount.IngredientId);
-            Assert.Equal(expectedIngredientAmount.Ingredient.Name, actualIngredientAmount.IngredientName);
+            var expectedIngredient = Ingredients.All.Single(i => i.Id == expectedIngredientAmount.IngredientId);
+            Assert.Equal(expectedIngredient.Name, actualIngredientAmount.IngredientName);
         }
     }
 
