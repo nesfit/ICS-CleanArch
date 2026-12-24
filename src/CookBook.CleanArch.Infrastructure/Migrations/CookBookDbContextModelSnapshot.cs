@@ -105,6 +105,33 @@ namespace CookBook.CleanArch.Infrastructure.Migrations
                     b.ToTable("IngredientInRecipe");
                 });
 
+            modelBuilder.Entity("CookBook.CleanArch.Domain.Recipes.RecipeReview", b =>
+                {
+                    b.Property<Guid>("RecipeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Mark")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("RecipeId", "Id");
+
+                    b.ToTable("RecipeReview");
+                });
+
             modelBuilder.Entity("CookBook.CleanArch.Infrastructure.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -147,9 +174,20 @@ namespace CookBook.CleanArch.Infrastructure.Migrations
                     b.Navigation("Ingredient");
                 });
 
+            modelBuilder.Entity("CookBook.CleanArch.Domain.Recipes.RecipeReview", b =>
+                {
+                    b.HasOne("CookBook.CleanArch.Domain.Recipes.Recipe", null)
+                        .WithMany("Reviews")
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CookBook.CleanArch.Domain.Recipes.Recipe", b =>
                 {
                     b.Navigation("Ingredients");
+
+                    b.Navigation("Reviews");
                 });
 #pragma warning restore 612, 618
         }
