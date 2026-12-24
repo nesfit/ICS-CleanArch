@@ -1,0 +1,32 @@
+﻿using CookBook.Domain.Recipes.ValueObjects;
+
+namespace CookBook.Domain.Recipes.Errors;
+
+public static class RecipeErrors
+{
+    public static Error RecipeNotFoundError(Guid recipeId) =>
+        new("Recipes.RecipeNotFound", $"Recipe {recipeId} not found", recipeId);
+
+    public static Error RecipeIngredientByEntryIdNotFoundError(Guid recipeIngredientEntryId, Guid recipeId) =>
+        new("Recipes.RecipeIngredientEntryNotFound", $"Ingredient entry for {recipeIngredientEntryId} not found in recipe {recipeId}.");
+
+    public static Error RecipeIngredientByIdNotFoundError(Guid ingredientId, Guid recipeId) =>
+        new("Recipes.RecipeIngredientNotFound", $"Ingredient {ingredientId} not found in recipe {recipeId}.", [ingredientId, recipeId]);
+    
+    public static Error RecipeMaximumNumberOfIngredientsError(Guid? recipeId = null)
+    {
+        return recipeId == null
+            ? new Error("Recipes.MaximumNumberOfIngredientsExceeded", $"Recipe can not have more than 10 ingredients.")
+            : new Error("Recipes.MaximumNumberOfIngredientsExceeded.ForRecipe", $"Recipe {recipeId} can not have more than 10 ingredients.", recipeId);
+    }
+
+    public static Error RecipeMinimumNumberOfIngredientsError(Guid? recipeId = null)
+    {
+        return recipeId == null
+            ? new Error("Recipes.MinimumNumberOfIngredientsRequired", $"Recipe must contain at least 1 ingredient.")
+            : new Error("Recipes.MinimumNumberOfIngredientsRequired.ForRecipe", $"Recipe {recipeId} must contain at least 1 ingredient.", recipeId);
+    }
+    
+    public static Error RecipeTypeNotSelectedError() =>
+        new("Recipes.RecipeTypeMustBeSelected", "The recipe type must be selected");
+}
