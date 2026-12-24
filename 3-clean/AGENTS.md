@@ -1,7 +1,7 @@
 ﻿# AGENTS.md
 
 ## Purpose
-- This repo is a .NET 10 Clean Architecture sample with two presentation apps (Web API + MAUI) over a shared Application/Domain/Infrastructure core.
+- This repo is a .NET 11 Clean Architecture sample with two presentation apps (Web API + MAUI) over a shared Application/Domain/Infrastructure core.
 - Treat architecture tests as the source of truth for intended boundaries, but check current code for known drift before refactors.
 
 ## Repo map (start here)
@@ -31,7 +31,7 @@
 - JSON serialization requires converter factories registered in Web API (`StronglyTypedIdJsonConverterFactory`, `ValueObjectJsonConverterFactory`).
 
 ## Workflows you will use
-- SDK/TFM: .NET 10 (`global.json`, `Directory.Build.props`; `LangVersion=preview`).
+- SDK/TFM: .NET 11 (`global.json`, `Directory.Build.props`).
 - Run architecture tests first when changing cross-layer code:
   - `dotnet test tests/CookBook.ArchitectureTests/CookBook.ArchitectureTests.csproj --nologo`
 - Run all tests before finalizing broad changes:
