@@ -43,3 +43,7 @@ Version 1 is independent. A file that exists in both versions 2 and 3 should be 
 CI runs the check and the tests for every pull request: everything except MAUI on Linux, the MAUI build and tests on Windows.
 
 Code, comments and documentation in this repository are written in English.
+
+## License
+
+[GNU General Public License v3.0](LICENSE), the same as the [ICS course repository](https://github.com/nesfit/ICS).
