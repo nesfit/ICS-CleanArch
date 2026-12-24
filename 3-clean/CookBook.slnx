@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/App/">
+    <Project Path="src/CookBook.Application/CookBook.Application.csproj" />
+    <Project Path="src/CookBook.Domain/CookBook.Domain.csproj" />
+    <Project Path="src/CookBook.Infrastructure/CookBook.Infrastructure.csproj" />
+    <Project Path="src/CookBook.Presentation.MauiApplication/CookBook.Presentation.MauiApplication.csproj" />
+    <Project Path="src/CookBook.Presentation.WebApi/CookBook.Presentation.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="../.gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/CookBook.Application.IntegrationTests/CookBook.Application.IntegrationTests.csproj" />
+    <Project Path="tests/CookBook.Application.UnitTests/CookBook.Application.UnitTests.csproj" />
+    <Project Path="tests/CookBook.ArchitectureTests/CookBook.ArchitectureTests.csproj" />
+    <Project Path="tests/CookBook.Common.Tests/CookBook.Common.Tests.csproj" />
+    <Project Path="tests/CookBook.Domain.UnitTests/CookBook.Domain.UnitTests.csproj" />
+    <Project Path="tests/CookBook.Presentation.MauiApp.IntegrationTests/CookBook.Presentation.MauiApp.IntegrationTests.csproj" />
+    <Project Path="tests/CookBook.Presentation.WebApi.FunctionalTests/CookBook.Presentation.WebApi.FunctionalTests.csproj" />
+  </Folder>
+</Solution>
