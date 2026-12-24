@@ -5,11 +5,11 @@
 - Treat architecture tests as the source of truth for intended boundaries, but check current code for known drift before refactors.
 
 ## Repo map (start here)
-- `src/CookBook.CleanArch.Domain`: entities, value objects, strongly-typed IDs, business rules (`Recipe`, `Ingredient`).
-- `src/CookBook.CleanArch.Application`: MediatR commands/queries/handlers, interfaces to infra (`IRepository<,>`, `ICookBookDbContext`).
-- `src/CookBook.CleanArch.Infrastructure`: EF Core DbContext, repository implementations, DI wiring, SQLite factory.
-- `src/CookBook.CleanArch.Presentation.WebApi`: controllers + JSON converters for strongly typed IDs/value objects.
-- `src/CookBook.CleanArch.Presentation.MauiApplication`: MVVM UI, Shell navigation, messenger-based UI refresh.
+- `src/CookBook.Domain`: entities, value objects, strongly-typed IDs, business rules (`Recipe`, `Ingredient`).
+- `src/CookBook.Application`: MediatR commands/queries/handlers, interfaces to infra (`IRepository<,>`, `ICookBookDbContext`).
+- `src/CookBook.Infrastructure`: EF Core DbContext, repository implementations, DI wiring, SQLite factory.
+- `src/CookBook.Presentation.WebApi`: controllers + JSON converters for strongly typed IDs/value objects.
+- `src/CookBook.Presentation.MauiApplication`: MVVM UI, Shell navigation, messenger-based UI refresh.
 
 ## Composition and request flow
 - DI is composed in each host via extension installers: `AddUseCasesServices()` + `AddInfraServices(...)`; MAUI also calls `AddAppServices()`.
@@ -33,19 +33,19 @@
 ## Workflows you will use
 - SDK/TFM: .NET 10 (`global.json`, `Directory.Build.props`; `LangVersion=preview`).
 - Run architecture tests first when changing cross-layer code:
-  - `dotnet test tests/CookBook.CleanArch.ArchitectureTests/CookBook.CleanArch.ArchitectureTests.csproj --nologo`
+  - `dotnet test tests/CookBook.ArchitectureTests/CookBook.ArchitectureTests.csproj --nologo`
 - Run all tests before finalizing broad changes:
-  - `dotnet test CookBook.Clean.slnx --nologo`
+  - `dotnet test CookBook.slnx --nologo`
 - Run Web API locally:
-  - `dotnet run --project src/CookBook.CleanArch.Presentation.WebApi/CookBook.CleanArch.Presentation.WebApi.csproj`
-- API smoke scenarios live in `src/CookBook.CleanArch.Presentation.WebApi/webApi.http` and `webApiInit.http`.
+  - `dotnet run --project src/CookBook.Presentation.WebApi/CookBook.Presentation.WebApi.csproj`
+- API smoke scenarios live in `src/CookBook.Presentation.WebApi/webApi.http` and `webApiInit.http`.
 
 ## Known drift / pitfalls
 - Architecture tests currently fail on two intentional/temporary mismatches:
   - Application has EF Core dependencies (`ICookBookDbContext`, query handlers).
   - Web API defines classes ending with `Factory`, conflicting with "Factories in Infrastructure" rule.
-- `ArchitectureTestBase` contains old namespace constants (`CookBook.Clean.*`); assembly-based checks still run, namespace constants may mislead.
-- DB path is computed from caller file path in both hosts; data file defaults to `src/CookBook.CleanArch.Infrastructure/cookbook.db`.
+- `ArchitectureTestBase` contains old namespace constants (`CookBook.*`); assembly-based checks still run, namespace constants may mislead.
+- DB path is computed from caller file path in both hosts; data file defaults to `src/CookBook.Infrastructure/cookbook.db`.
 
 ## Agent checklist for safe changes
 - Verify which layer owns the change before editing (Domain vs Application vs Infrastructure vs Presentation).
