@@ -1,43 +1,45 @@
 # CookBook
 
-Ukázková aplikace pro předměty ICS a IW5. Každá složka obsahuje celou aplikaci, kterou jde otevřít a spustit samostatně.
+Sample application for the ICS and IW5 courses. Each folder contains a complete application that can be opened and run on its own.
 
-| Složka | Obsah | K čemu |
+| Folder | Content | Purpose |
 |---|---|---|
-| [`1-simple`](1-simple) | konzole a doména, data v paměti | začátek ICS |
-| [`2-layered`](2-layered) | vrstvy, služby, EF Core, MAUI | povinný základ projektu ICS |
-| [`3-clean`](3-clean) | navíc MediatR, CQRS, doménové události, outbox a Web API | nepovinné rozšíření v ICS |
-| `4-web` | klienti MAUI a Blazor nad Web API | IW5, připravuje se |
+| [`1-simple`](1-simple) | console and domain, data in memory | start of ICS |
+| [`2-layered`](2-layered) | layers, services, EF Core, MAUI | mandatory base of the ICS project |
+| [`3-clean`](3-clean) | adds MediatR, CQRS, domain events, outbox and Web API | optional extension in ICS |
+| `4-web` | MAUI and Blazor clients on top of the Web API | IW5, not ready yet |
 
-## Co se liší mezi verzí 1 a 2
+## Differences between versions 1 and 2
 
 | | `1-simple` | `2-layered` |
 |---|---|---|
-| Porušené pravidlo | výjimka `CookBookException` | návratová hodnota `Result` s chybou |
-| Pravidla pro název nebo množství | kontrola v konstruktoru entity | value object, například `RecipeName` |
-| Data | seznam v paměti (`RecipeBook`) | databáze přes EF Core a repozitáře |
-| Vazba receptu na ingredienci | odkaz na objekt | `IngredientId` |
-| Ovládání | konzole | MAUI |
+| Broken rule | `CookBookException` is thrown | `Result` with an error is returned |
+| Rules for a name or an amount | checked in the entity constructor | value object, for example `RecipeName` |
+| Data | list in memory (`RecipeBook`) | database accessed by EF Core and repositories |
+| Link from a recipe to an ingredient | object reference | `IngredientId` |
+| User interface | console | MAUI |
 
-Verzi 1 spustíte příkazem `dotnet run --project src/CookBook.ConsoleApp` ve složce `1-simple`.
+To run version 1, use `dotnet run --project src/CookBook.ConsoleApp` in the `1-simple` folder.
 
-## Co se liší mezi verzí 2 a 3
+## Differences between versions 2 and 3
 
 | | `2-layered` | `3-clean` |
 |---|---|---|
-| Id entit | `Guid` | vlastní typ pro každou entitu, například `RecipeId` |
-| Aplikační vrstva | `RecipeService`, `IngredientService` | commands, queries a jejich handlery |
-| Uložení změn | služba zavolá `SaveChangesAsync` | `UnitOfWorkBehavior` po úspěšném commandu |
-| Reakce na změny | nejsou | doménové události a outbox |
-| ViewModel volá | metodu služby | `IMediator` |
+| Entity ids | `Guid` | separate type for each entity, for example `RecipeId` |
+| Application layer | `RecipeService`, `IngredientService` | commands, queries and their handlers |
+| Saving changes | the service calls `SaveChangesAsync` | `UnitOfWorkBehavior` after a successful command |
+| Reactions to changes | none | domain events and outbox |
+| View models call | a service method | `IMediator` |
 
-## Úpravy kódu
+## Changing the code
 
-Verze 1 je samostatná. Soubor, který je ve verzích 2 i 3, má být stejný. Výjimky jsou v `tools/different-files.txt`.
+Version 1 is independent. A file that exists in both versions 2 and 3 should be identical. Exceptions are listed in `tools/different-files.txt`.
 
-1. Společný soubor upravte ve složce `2-layered`.
-2. `dotnet run tools/versions.cs -- sync` ho zkopíruje do `3-clean`.
-3. `dotnet run tools/versions.cs` zkontroluje, že se verze liší jen tam, kde mají.
-4. Spusťte testy všech dotčených verzí.
+1. Change the shared file in `2-layered`.
+2. Run `dotnet run tools/versions.cs -- sync` to copy it to `3-clean`.
+3. Run `dotnet run tools/versions.cs` to check that the versions differ only where they should.
+4. Run the tests of all affected versions.
 
-Kontrolu i testy spouští CI u každého pull requestu: na Linuxu vše kromě MAUI, na Windows sestavení a testy MAUI.
+CI runs the check and the tests for every pull request: everything except MAUI on Linux, the MAUI build and tests on Windows.
+
+Code, comments and documentation in this repository are written in English.
