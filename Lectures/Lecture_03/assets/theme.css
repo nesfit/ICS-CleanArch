@@ -59,7 +59,8 @@
 .reveal pre code {
   background-color: #f0f0f0;
   font-size: 1.5em;
-  line-height: 1.0;
+  line-height: 1.15;
+  max-height: none;
   }
 
 .reveal img {
@@ -181,4 +182,22 @@
 .reveal .controls .navigate-up,
 .reveal .controls .navigate-down {
   display: none;
+}
+
+.reveal table {
+  font-size: 0.85em;
+}
+
+.reveal img.flow-diagram {
+  max-height: 450px;
+}
+
+.reveal img.domain-model {
+  display: block;
+  max-height: 440px;
+  margin: 0 auto;
+}
+
+.reveal pre {
+  width: 100%;
 }

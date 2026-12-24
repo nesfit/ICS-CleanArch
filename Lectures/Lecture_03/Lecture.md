@@ -1,5 +1,5 @@
 ---
-title: ICS 03 - Architectures
+title: ICS 03 - Architectures and the Domain
 css: assets/theme.css
 theme: simple
 separator: "^---$"
@@ -11,239 +11,259 @@ revealOptions:
   showSlideNumber: all
 ---
 
-# Architectures
+# Architectures and the Domain
 
-## Introduction to Clean Architecture
+## What the whole application looks like and where its rules live
 
 <div class="right">[ Jan Pluskal &lt;pluskal@vut.cz&gt;  ]</div>
 
 ---
 
 ## Lecture Outline
-1. Essential .NET library concepts
-2. Software frameworks and architectures
-3. Evolution of layered architectures
-4. Clean Architecture
-5. The Domain layer and its patterns
+1. The whole application: layers and one click through all of them
+2. Architectures: from one tier to Clean Architecture
+3. The Domain layer: entities, value objects, aggregates and errors
+4. What to do in phase 1 of the project
+
++++
+
+### Three versions of CookBook
+
+| Folder | What it shows | Use it for |
+|---|---|---|
+| `1-simple` | classes, rules and a console | the first two lectures |
+| `2-layered` | layers, database, MAUI | **the mandatory base of your project** |
+| `3-clean` | MediatR, CQRS, domain events | optional extensions |
+
+This lecture uses the code of `2-layered`. Slides about the extensions are marked **Version 3**.
 
 ---
 
-## Essential .NET toolbox
-
-The **Base Class Library (BCL)** provides reusable types for common work:
-
-- collections and text;
-- files, streams and networking;
-- dates, numbers and regular expressions;
-- tasks, cancellation and diagnostics.
-
-Learn how to find and combine these types. You do not need to memorize every API.
+# The Whole Application
 
 +++
 
-### Namespaces, assemblies and packages
+### What can the user do?
 
-```csharp
-using System;
-using System.Collections.Generic;
-using System.IO;
+- browse, filter and sort recipes;
+- create, edit and delete a recipe;
+- add ingredients with an amount and a unit;
+- write reviews.
+
+Everything else in the application exists to support these operations.
+
+**Where in the code would you look for the rule "a recipe has 1–10 ingredients"?**
+
++++
+
+### Four projects, one direction
+
+![Layers of the CookBook application](assets/img/cookbook-layers.svg) <!-- .element: class="architecture-diagram" -->
+
++++
+
+### What each layer is responsible for
+
+| Layer | Question it answers | Must not contain |
+|---|---|---|
+| **Presentation** | What does the user see and click? | business rules, SQL |
+| **Application** | What steps does the operation have? | UI, SQL details |
+| **Domain** | What is allowed? | UI, database, frameworks |
+| **Infrastructure** | How is it stored? | decisions about business rules |
+
+The Domain project has **no reference** to any other project or package.
+
++++
+
+### One click through all layers
+
+The user renames a recipe and clicks **Save**:
+
+![Sequence of calls when a recipe is saved](assets/img/save-recipe-flow.svg) <!-- .element: class="architecture-diagram flow-diagram" -->
+
++++
+
+### Step 1: the view binds a button
+
+`RecipeFormBaseControl.xaml` (shortened)
+
+```xml
+<Button Text="{x:Static t:RecipeFormBaseControlTexts.Save_Button_Text}"
+        Command="{Binding Source={x:Reference Root},
+                          Path=SaveCommand}" />
 ```
 
-- A **namespace** groups related types.
-- An **assembly** is a compiled deployment unit.
-- A **NuGet package** distributes one or more assemblies.
+- The view knows which command to run, not what the command does.
+- `RecipeEditView` connects `SaveCommand` to `SaveRecipeCommand` of the view model.
+
+Details come in the lectures on MVVM and MAUI.
 
 +++
 
-### Generic collections
+### Step 2: the view model calls a service
 
-Generic collections store one declared type and check it at compile time.
-
-| Need | Typical type |
-|---|---|
-| Ordered sequence | `List<T>` |
-| Last in, first out | `Stack<T>` |
-| First in, first out | `Queue<T>` |
-| Lookup by key | `Dictionary<TKey, TValue>` |
-| Sorted lookup by key | `SortedList<TKey, TValue>` |
-| Unique values | `HashSet<T>` |
-
-Prefer generic collections over `ArrayList`, `Hashtable`, `Stack` and `Queue` from `System.Collections`.
-
-+++
-
-### Generic list
-
-`List<T>` is a variable-size, indexable sequence.
+`RecipeEditViewModel.cs` (shortened)
 
 ```csharp
-var numbers = new List<int> { 2, 3, 5, 7 };
-
-numbers.Add(11);
-numbers.AddRange([13, 17]);
-
-bool containsFive = numbers.Contains(5);
-int first = numbers[0];
-```
-
-All elements must be compatible with `T`. No cast or boxing is required for value types.
-
-+++
-
-### Generic stack
-
-`Stack<T>` processes the most recently added item first: **last in, first out**.
-
-```csharp
-var history = new Stack<string>();
-
-history.Push("open recipe");
-history.Push("edit name");
-history.Push("change duration");
-
-string latest = history.Peek(); // change duration
-string undo = history.Pop();    // change duration
-```
-
-Typical uses include undo history, parsing and depth-first traversal.
-
-+++
-
-### Generic queue
-
-`Queue<T>` processes the earliest added item first: **first in, first out**.
-
-```csharp
-var jobs = new Queue<string>();
-
-jobs.Enqueue("resize image");
-jobs.Enqueue("save recipe");
-jobs.Enqueue("send notification");
-
-string next = jobs.Peek();    // resize image
-string job = jobs.Dequeue();  // resize image
-```
-
-Queues fit ordered work, buffering and breadth-first traversal.
-
-+++
-
-### Dictionary and sorted list
-
-```csharp
-var units = new Dictionary<string, string>
+[RelayCommand]
+private async Task SaveRecipeAsync()
 {
-    ["g"] = "gram",
-    ["ml"] = "millilitre"
-};
+    if (!await ValidateRecipeAsync())
+        return;
 
-var steps = new SortedList<int, string>
-{
-    [20] = "Bake",
-    [10] = "Prepare"
-};
+    var request = new RecipeUpdateWithIngredientsRequest(
+        /* form values */);
+    var updateResult = await recipeService.UpdateAsync(request);
+    if (!updateResult.IsSuccess)
+        return;
+
+    NavigationService.SendBackButtonPressed();
+}
 ```
 
-`Dictionary<TKey, TValue>` provides fast lookup by key. `SortedList<TKey, TValue>` keeps entries ordered by key.
+It translates the form into a request. It does not know that a database exists.
 
 +++
 
-### Sets and collection interfaces
+### Step 3: the service runs the operation
+
+`RecipeService.UpdateAsync` (shortened to the name)
 
 ```csharp
-var tags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-{
-    "quick", "vegetarian", "Quick"
-};
+var recipe = await recipeRepository.GetByIdAsync(request.Id);
+if (recipe is null)
+    return Result.Failure<Guid>(
+        RecipeErrors.RecipeNotFoundError(request.Id));
 
-IReadOnlyCollection<string> visibleTags = tags;
+var result = recipe.UpdateName(request.Name);
+if (result.IsFailure)
+    return Result.Failure<Guid>(result.Error);
+
+await dbContext.SaveChangesAsync(cancellationToken);
+
+return Result.Success(recipe.Id);
 ```
 
-- `HashSet<T>` stores unique values.
-- `IEnumerable<T>` supports iteration.
-- `IReadOnlyCollection<T>` adds a count without exposing mutation.
-- Accept the least powerful interface that the caller needs.
+**Load, let the domain decide, save.** Most operations that change data look like this.
 
 +++
 
-### Resources have a lifetime
+### Step 4: the domain applies its rules
 
-Files, streams and database connections must eventually be released.
+`Recipe.cs`
 
 ```csharp
-using var stream = File.OpenRead("recipes.json");
-using var reader = new StreamReader(stream);
+public Result UpdateName(RecipeName newName)
+{
+    if (Name != newName)
+    {
+        Name = newName;
+    }
 
-var content = await reader.ReadToEndAsync();
+    return Result.Success();
+}
 ```
 
-`using` guarantees cleanup through `IDisposable`, including when an operation fails.
+There is no check of the length here. Why?
+
+A `RecipeName` with fewer than three characters **can not be created**, so the method can not receive one.
+
++++
+
+### Step 5: the infrastructure talks to the database
+
+The application layer defines what it needs:
+
+```csharp
+public interface IRecipeRepository : IRepository<Recipe> { /* ... */ }
+```
+
+The infrastructure layer implements it:
+
+```csharp
+public class EfRecipeRepository(CookBookDbContext dbContext)
+    : EfRepository<Recipe>(dbContext), IRecipeRepository
+{
+    public override async Task<Recipe?> GetByIdAsync(Guid id)
+        => await DbSet
+            .Include(recipe => recipe.Ingredients)
+            .Include(recipe => recipe.Reviews)
+            .SingleOrDefaultAsync(recipe => recipe.Id == id);
+}
+```
+
++++
+
+### And back to the user
+
+1. EF Core compares the loaded recipe with its current state and sends an `UPDATE`.
+2. The service returns `Result.Success(recipe.Id)`.
+3. The view model tells the other screens to refresh and navigates back.
+
+**When something fails,** the service returns the error before `SaveChangesAsync`, so nothing is saved.
+
++++
+
+### Calls and references are not the same
+
+- **Call at runtime:** `RecipeService` → `EfRecipeRepository`
+- **Reference in code:** `Infrastructure` → `Application`
+
+The interface turns the arrow around: the service knows only `IRecipeRepository`.
+
+This is **dependency inversion**. It lets you test the service without a database and replace the database without changing the service.
+
+Presentation references Infrastructure only to register its classes when the application starts.
+
++++
+
+### Do I need this layer?
+
+| Layer | Why it exists | When something simpler is enough |
+|---|---|---|
+| **Domain** | rules in one place, tested in memory | the application only edits rows of a table |
+| **Application** | one place for each operation, shared by several UIs | one small UI, operations with a single step |
+| **Infrastructure** | database details do not leak into other code | a script or a prototype |
+| **Presentation** | the UI can change without touching the rules | always needed, but may be a console |
+
+`1-simple` has only a domain and a console, and that is right for its size.
+
+In the project you use all four layers, because the goal is to learn them.
 
 ---
 
 # Software Architectures
 
----
++++
 
-## Basic Terms
-![](/assets/img/Overview_small.png) <!-- .element: class="overview" -->
-* **Software framework**
-* **Software architecture**
-  * Architectural patterns and styles
-  * Layers and tiers
-  * Monoliths and distributed systems
-  * Domain and infrastructure
+### Basic terms
 
----
+- **Framework**: reusable code that calls your code and gives it a structure, for example MAUI
+- **Software architecture**: the main parts of a system, their responsibilities and dependencies
+- **Layer**: logical division of the code, for example a project
+- **Tier**: physical division, for example a separate server
+- **Monolith**: one deployed application, it can still have clear layers
 
-## Software Framework
-* **Abstraction** providing **generic functionality**
-* Can be selectively changed by additional user-written code
-  * Providing application-specific software
-* **Universal, reusable software environment**
-  * Provides particular functionality as part of a larger software platform
-    * To facilitate development of software applications
-
----
-
-## Software Architectures
-- There are many recognized architectural patterns and styles, among them:
-  - Client-server (2-tier, 3-tier, n-tier, cloud computing exhibit this style)
-  - Component-based
-  - Data-centric
-  - Event-driven (or implicit invocation)
-  - **Layered (or multilayered architecture)**
-  - Microservices architecture
-  - **Monolithic application**
-  - Pipes and filters
-  - Plug-ins
-  - Reactive architecture
-  - Representational state transfer (REST)
-  - Service-oriented
-  - Serverless architecture
-  - Hexagonal architecture (Ports and Adapters)
-  - Onion Architecture
-  - **Clean Architecture**
+CookBook has **four layers** but only **one tier**: everything including SQLite runs on the user's device.
 
 +++
 
-### Layered (or multilayered architecture)
+### Layered architecture
 
-- In a layered system, each layer:
-  - **Depends** on the layers beneath it;
-  - Is **independent** of the layers on top of it, having no knowledge of the layers using it.
+Each layer **depends** on the layers beneath it and does not know the layers above it.
 
-- The **advantages** are:
-  - We only need to *understand the layers beneath* the one we are working on;
-  - *Each layer is replaceable* by an equivalent implementation, with no impact on the other layers;
-  - Layers are optimal candidates for standardisation;
-  - A layer can be used by several different higher-level layers.
+**Advantages**
 
-- The **disadvantages** are:
-  - Layers cannot encapsulate everything (a field that is added to the UI, most likely also needs to be added to the DB);
-  - Extra layers can harm performance, especially if in different tiers.
+- To work on a layer, you only need to understand the layers beneath it.
+- A layer can be replaced by another implementation.
+- Several higher layers can share a lower one.
 
-[Section source - read more](https://herbertograca.com/2017/08/03/layered-architecture/)
+**Disadvantages**
+
+- Some changes go through all layers: a new field in the UI usually needs a column in the database.
+- Extra layers cost time and code, extra tiers also cost performance.
+
+[Read more](https://herbertograca.com/2017/08/03/layered-architecture/)
 
 +++
 
@@ -291,12 +311,6 @@ var content = await reader.ReadToEndAsync();
   - Contains repositories, queries and ORM-specific code.
 
 Dependencies and calls normally point from the UI toward the data-access layer.
-
-+++
-
-### Layering after the early 2000s - DDD
-
-![](assets/img/ddd-strategic-design.png) <!-- .element: class="architecture-diagram ddd-history-diagram" -->
 
 +++
 
@@ -350,7 +364,7 @@ Note:
 
 +++
 
-## Clean Architecture
+### Clean Architecture
 
 ![](assets/img/clean_arch_martin-en.png) <!-- .element: class="architecture-diagram clean-martin-diagram" -->
 
@@ -373,55 +387,6 @@ Note:
 [Sources]
 - Robert C. Martin, The Clean Architecture, 2012: https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html
 - Adam Varsányi, thesis section 3.3.
-
-+++
-
-### Clean Architecture is a family of designs
-
-The original diagram is explanatory, not a mandatory folder structure.
-
-A project may:
-
-- use three projects or many projects;
-- combine interface adapters with Presentation or Infrastructure;
-- place repository interfaces in Domain or Application according to who needs them;
-- add a separate CQRS read model;
-- organize use cases as vertical slices;
-- run as a modular monolith or inside individual microservices.
-
-Preserve the dependency rule and choose boundaries that solve the actual problem.
-
-+++
-
-### Anti-pattern: Lasagna Architecture
-
-- Lasagna Architecture is the name commonly used to refer to the **anti-pattern for Layered Architecture**.
-- It happens when:
-  - strict layering creates proxy methods and classes only to pass through intermediate layers;
-  - a search for the perfect abstraction produces **over-abstraction**;
-  - small updates reverberate through the entire application;
-  - too many layers increase complexity;
-  - too many tiers increase complexity and damage performance;
-  - the monolith is organized only by technical layers instead of domain concepts.
-
-![](assets/img/lasagna.png) <!-- .element: class="r-stretch" -->
-
-+++
-
-### Clean Architecture used in this course
-
-![](assets/img/navrh_architektura-en.png) <!-- .element: class="architecture-diagram course-diagram" -->
-
-This course uses a pragmatic variant with separate Domain, Application, Infrastructure and Presentation projects.
-
-+++
-
-### Layers in the course architecture
-
-- **Presentation** translates user input into application requests.
-- **Application** orchestrates domain objects without owning business rules.
-- **Domain** contains the model, business rules, entities and events.
-- **Infrastructure** supplies persistence, messaging and other technical capabilities.
 
 +++
 
@@ -461,14 +426,41 @@ Note:
 [Sources]
 - Adam Varsányi, thesis section 3.5, pages 28-29.
 
++++
+
+### Anti-pattern: Lasagna Architecture
+
+Too many layers that only pass calls to the next one:
+
+- proxy methods and classes without any logic of their own;
+- **over-abstraction** in search of a perfect design;
+- a small change has to be repeated in every layer.
+
+**Before adding an abstraction, name the problem it solves.**
+
+![](assets/img/lasagna.png) <!-- .element: class="r-stretch" -->
+
++++
+
+### Where CookBook stands
+
+- `2-layered` uses the dependency rule of Clean Architecture: everything points to the Domain.
+- Its application layer consists of ordinary services.
+- It is pragmatic: services query `DbSet` through `ICookBookDbContext`, so the application layer knows EF Core.
+
+**Version 3** splits services into commands and queries and adds domain events. The dependencies between the layers stay the same.
+
++++
+
+### Version 3 on one picture
+
+![Clean Architecture in version 3](assets/img/navrh_architektura-en.png) <!-- .element: class="architecture-diagram course-diagram" -->
+
+Commands, queries and event handlers replace the services. The arrows still point to the center.
+
 ---
 
-## Clean Architecture - Domain layer
-
-### Domain model at the center
-
-- The Domain contains the business vocabulary and state.
-- Its rules remain stable when UI or persistence technology changes.
+# The Domain Layer
 
 +++
 
@@ -491,9 +483,9 @@ Note:
 
 +++
 
-## Business rules are executable constraints
+### Business rules are executable constraints
 
-Examples from the current CookBook:
+Examples from CookBook:
 
 - a recipe name has at least three characters;
 - preparation duration is positive;
@@ -505,39 +497,46 @@ The Domain must prevent states that violate these rules.
 
 +++
 
-## An entity has continuity
+### From version 1 to version 2
 
-An **entity** is identified by its identity, not only by its current values.
+`1-simple` checks the rule when the recipe is created:
 
 ```csharp
-public abstract record EntityBase<TId>(TId Id)
-    where TId : StronglyTypedId
+public Recipe(string name, /* ... */)
+{
+    CheckName(name); // throws CookBookException
+```
+
+`2-layered` moves the rule to a type of its own:
+
+```csharp
+public static Result<Recipe> Create(RecipeName name, /* ... */)
+```
+
+The rules are the same. Version 2 makes them visible in method signatures.
+
++++
+
+### An entity has an identity
+
+An **entity** stays the same even when its values change.
+
+```csharp
+public abstract record EntityBase(Guid Id) : IEntity
 {
     public DateTime CreatedAt { get; set; }
     public DateTime? ModifiedAt { get; set; }
 }
 ```
 
-The same recipe remains the same entity after its description changes.
+- A recipe remains the same recipe after it is renamed.
+- Two recipes called "Pancakes" are still two different recipes.
+
+Examples: `Recipe`, `RecipeIngredient`, `RecipeReview`, `Ingredient`
 
 +++
 
-## Strongly typed IDs prevent mix-ups
-
-```csharp
-public record RecipeId(Guid Value) : StronglyTypedId(Value);
-public record IngredientId(Guid Value) : StronglyTypedId(Value);
-```
-
-```csharp
-void AddIngredient(IngredientId ingredientId) { /* ... */ }
-```
-
-Passing a `RecipeId` by mistake is now a **compile-time error**.
-
-+++
-
-## A value object is defined by its value
+### A value object is defined by its value
 
 A **value object**:
 
@@ -551,10 +550,10 @@ Examples: `RecipeName`, `RecipeDuration`, `IngredientAmount`, `ImageUrl`.
 
 +++
 
-## A value object makes invalid input explicit
+### A value object makes invalid input explicit
 
 ```csharp
-public record RecipeName
+public record RecipeName // interfaces omitted
 {
     public string Value { get; }
 
@@ -570,23 +569,42 @@ public record RecipeName
 
 +++
 
-## Primitive versus domain type
+### Primitive versus domain type
 
 ```csharp
-void ChangeName(string name)
+Result UpdateName(string newName)
 ```
 
 What does the string contain? Has it been validated?
 
 ```csharp
-void ChangeName(RecipeName name)
+Result UpdateName(RecipeName newName)
 ```
 
 The type communicates meaning and guarantees that its creation rules passed.
 
 +++
 
-## An aggregate is a consistency boundary
+### Not everything needs its own type
+
+`Ingredient.Name` is an ordinary `string`:
+
+```csharp
+public static Result<Ingredient> Create(
+    string name, string? description, ImageUrl? imageUrl)
+{
+    if (string.IsNullOrEmpty(name))
+        return Result.Failure<Ingredient>(
+            IngredientErrors.IngredientNameEmptyError());
+    // ...
+}
+```
+
+A value object pays off when the value has rules **and** appears in several places. A single check used in one entity can stay in that entity.
+
++++
+
+### An aggregate is a consistency boundary
 
 An **aggregate** is a group of related domain objects changed as one unit.
 
@@ -596,23 +614,21 @@ The root:
 
 - protects invariants;
 - controls modifications to child entities;
-- is the object loaded and saved as the unit of work.
+- is loaded and saved together with everything it owns.
+
+In code it is marked by `IAggregateRoot`. Only aggregate roots have a repository.
 
 +++
 
-## CookBook has two main aggregates
+### CookBook has two aggregates
 
-![Recipe and Ingredient aggregate model](assets/img/cookbook-domain-model.png) <!-- .element: class="domain-model" -->
+![Recipe and Ingredient aggregates](assets/img/domain-model-layered.svg) <!-- .element: class="domain-model" -->
 
-`Recipe` owns `RecipeIngredient` entries. `Ingredient` is a separate aggregate and is referenced by `IngredientId`.
-
-Note:
-[Sources]
-- Adam Varsányi, Migrace technologického kurzu ICS na Clean Architecture, figure 5.1 and section 5.1.
+`Recipe` owns its ingredient entries and reviews. `Ingredient` lives on its own, so recipes refer to it only by its id.
 
 +++
 
-## The root owns changes
+### The root owns changes
 
 External code should not do this:
 
@@ -630,7 +646,7 @@ The method can enforce every rule involved in that change.
 
 +++
 
-## Expose collections as read-only
+### Expose collections as read-only
 
 ```csharp
 private readonly List<RecipeIngredient> _ingredients = [];
@@ -639,114 +655,79 @@ public IReadOnlyCollection<RecipeIngredient> Ingredients
     => _ingredients.AsReadOnly();
 ```
 
-Encapsulation is not only about `private` fields.
+With a public `List<RecipeIngredient>`, anyone could do this:
 
-It is about controlling the operations that may change state.
+```csharp
+recipe.Ingredients.Clear(); // a recipe without ingredients
+```
+
+With a read-only collection this does not compile.
 
 +++
 
-## Read-only collections in practice
-
-Callers cannot edit the collection directly:
+### An invariant lives next to the state
 
 ```csharp
-recipe.Ingredients.Add(item);       // compile-time error
-recipe.Ingredients[0] = otherItem;  // compile-time error
-
-var copy = recipe.Ingredients.ToArray();
-copy[0] = otherItem;                // changes only the copy
-```
-
-The aggregate exposes operations that preserve its rules:
-
-```csharp
-recipe.AddIngredient(ingredientId, amount, unit);
-recipe.UpdateIngredientEntry(entryId, amount, unit);
-recipe.RemoveIngredientByEntryId(entryId);
-```
-
-Each method can validate limits, identities and allowed values before changing the private list.
-
-+++
-
-## An invariant lives next to the state
-
-```csharp
-public Result RemoveIngredientByEntryId(RecipeIngredientId entryId)
+public Result RemoveIngredientByEntryId(Guid entryId)
 {
-    var index = _ingredients.FindIndex(i => i.Id == entryId);
+    var idx = _ingredients.FindIndex(i => i.Id == entryId);
 
-    if (index < 0)
+    if (idx < 0)
         return Result.Failure(/* not found */);
 
     if (_ingredients.Count == MinIngredients)
         return Result.Failure(/* at least one required */);
 
-    _ingredients.RemoveAt(index);
+    _ingredients.RemoveAt(idx);
     return Result.Success();
 }
 ```
 
+An **invariant** is a rule that holds all the time. Check first, change the state last.
+
 +++
 
-## Factories protect object creation
+### Factories protect object creation
 
 ```csharp
-private Recipe(/* valid values */) { /* ... */ }
+private Recipe(/* valid values */) : base(id) { /* ... */ }
 
-public static Result<Recipe> Create(
-    RecipeName name,
-    RecipeDuration duration,
-    IReadOnlyCollection<RecipeIngredientData> ingredients)
+public static Result<Recipe> Create(/* ... */)
 {
     if (ingredients.Count == 0)
         return Result.Failure<Recipe>(/* error */);
 
-    // Construct only after the initial state is valid.
+    var recipe = new Recipe(id, name, /* ... */);
+    // adds ingredients, returns a failure if any of them is refused
+    return Result.Success(recipe);
 }
 ```
 
-A constructor can perform checks, but it cannot return `Result<Recipe>`. It must either create an object or throw.
+A constructor can only create an object or throw. It can not return a `Result`.
 
-A private constructor leaves one public creation path. The factory can validate the complete initial state, return domain errors and construct the object only after every check succeeds.
+The private constructor leaves a single way to create a recipe.
 
 +++
 
-## Constructor validation versus a factory
+### Expected failure is not exceptional
+
+| | Use | Example |
+|---|---|---|
+| **`Result`** | a known outcome the user can cause | name too short, recipe not found |
+| **Exception** | something that should not happen | lost database, error in the code |
 
 ```csharp
-// Public constructor: invalid input usually becomes an exception.
-var recipe = new Recipe(name, duration, ingredients);
-
-// Factory: expected validation failure is explicit.
-var result = Recipe.Create(name, duration, ingredients);
+var result = recipe.RemoveIngredientByEntryId(entryId);
 
 if (result.IsFailure)
-    return result.Error;
+    return result; // the caller decides what to do
 ```
 
-Named factories can also communicate intent, such as `CreateDraft(...)` or `Restore(...)`, while keeping constructors private.
+The return type tells the caller that the operation may fail. An exception is not visible in the signature.
 
 +++
 
-## Expected failure is not exceptional
-
-An invalid name or a missing ingredient is a normal business outcome.
-
-```text
-Exception → “The operation could not continue unexpectedly.”
-Result    → “The operation completed with success or a known failure.”
-```
-
-The CookBook uses `Result` for validation and not-found paths.
-
-Note:
-[Sources]
-- Adam Varsányi, Migrace technologického kurzu ICS na Clean Architecture, Result pattern sections 3.4 and 5.1.
-
-+++
-
-## `Result<T>` carries one of two outcomes
+### `Result<T>` carries one of two outcomes
 
 ```csharp
 public class Result<T> : Result
@@ -766,11 +747,11 @@ public class Result
 }
 ```
 
-Callers must inspect the outcome before accessing its value or error.
+Accessing the value of a failure throws, so a forgotten check shows up quickly.
 
 +++
 
-## Errors are data
+### Errors are data
 
 ```csharp
 public sealed record Error
@@ -783,18 +764,82 @@ public sealed record Error
 
 An error code is stable for software. A message is useful for people.
 
-Presentation decides how the error is displayed.
+Presentation decides how the error is displayed, for example in Czech or English.
 
 +++
 
-## Domain events record meaningful facts
+### Organize by domain concept
+
+```text
+CookBook.Domain/
+├── Ingredients/
+│   ├── Errors/
+│   └── Ingredient.cs
+├── Recipes/
+│   ├── Enums/
+│   ├── Errors/
+│   ├── ValueObjects/
+│   ├── Recipe.cs
+│   ├── RecipeIngredient.cs
+│   └── RecipeReview.cs
+├── Shared/
+├── Error.cs
+└── Result.cs
+```
+
+Related behavior stays close to the vocabulary it implements.
+
++++
+
+### Domain tests read like rules
+
+```csharp
+[Fact]
+public void Creating_Recipe_Without_Ingredients_Should_ReturnFailure()
+{
+    var result = Recipe.Create(
+        RecipeName.CreateObject(ValidName).Value,
+        ValidDescription,
+        null,
+        RecipeDuration.CreateObject(TimeSpan.FromMinutes(5)).Value,
+        RecipeType.Drink,
+        []);
+
+    Assert.True(result.IsFailure);
+}
+```
+
+No database or mock is needed. Testing is the topic of the next lecture.
+
++++
+
+### Version 3: strongly typed ids
+
+```csharp
+public record RecipeId(Guid Value) : StronglyTypedId(Value);
+public record IngredientId(Guid Value) : StronglyTypedId(Value);
+```
+
+```csharp
+recipe.AddIngredient(recipe.Id, amount, unit); // wrong id
+```
+
+- With `Guid` this compiles and fails later.
+- With `IngredientId` it is a **compile-time error**.
+
+The price: a type and a database conversion for each entity. **Optional in the project.**
+
++++
+
+### Version 3: domain events
 
 ```csharp
 public Result UpdateName(RecipeName newName)
 {
     if (Name != newName)
     {
-        RaiseEvent(new RecipeNameUpdatedEvent(Id, Name.Value, newName.Value));
+        RaiseEvent(new RecipeNameUpdatedEvent(
+            Id, Name.Value, newName.Value));
         Name = newName;
     }
 
@@ -804,54 +849,15 @@ public Result UpdateName(RecipeName newName)
 
 The Domain records **what happened**. Application and Infrastructure decide what happens next.
 
-Detailed event processing comes in lecture 07.
+For example, renaming a recipe sends an e-mail and the recipe does not know about it. **Optional in the project.**
+
+---
+
+# Your Project
 
 +++
 
-## Organize by domain concept
-
-```text
-Domain/
-├── Ingredients/
-│   ├── Errors/
-│   ├── ValueObjects/
-│   └── Ingredient.cs
-├── Recipes/
-│   ├── Errors/
-│   ├── Events/
-│   ├── ValueObjects/
-│   ├── Recipe.cs
-│   └── RecipeIngredient.cs
-└── Shared/
-```
-
-Related behavior stays close to the vocabulary it implements.
-
-+++
-
-## Domain tests read like rules
-
-```csharp
-[Fact]
-public void Creating_Recipe_Without_Ingredients_Should_ReturnFailure()
-{
-    var result = Recipe.Create(
-        validName,
-        validDescription,
-        imageUrl: null,
-        validDuration,
-        RecipeType.Drink,
-        ingredients: []);
-
-    Assert.True(result.IsFailure);
-}
-```
-
-No mock database is required because the rule belongs to the Domain.
-
-+++
-
-## A useful modeling sequence
+### A useful modeling sequence
 
 1. Write the requirements in domain language.
 2. Identify identities and value-like concepts.
@@ -863,39 +869,46 @@ No mock database is required because the rule belongs to the Domain.
 
 +++
 
-## Your first project milestone
+### Phase 1: the domain and its tests
 
-Implement the Domain before choosing a database or UI:
+- aggregates and entities with `Guid` ids;
+- value objects where they pay off;
+- methods for creating and changing objects;
+- errors returned as `Result`;
+- tests of valid and invalid operations.
 
-- aggregates and entities;
-- value objects and strongly typed IDs;
-- creation and update methods;
-- domain errors and `Result` values;
-- tests for valid and invalid operations.
+Start with the domain. **You do not need a database or a UI yet.**
 
-The project should compile and its Domain tests should run independently.
+Next week: how to write the tests and run them in CI.
 
-**Testing follows next week.** Lecture 04 covers clean-code practices and shows how to test these domain rules.
++++
+
+### Common mistakes
+
+- **Public setters everywhere:** anyone can break the rules.
+- **Rules in the view model:** another screen forgets them.
+- **Starting with database tables:** start with the language of the problem.
+- **A public `List`:** the aggregate loses control of its content.
+- **Copying CookBook without understanding it:** a simpler solution you can explain is better.
 
 ---
 
 ## Check your understanding
 
-1. Why is `IngredientId` safer than `Guid`?
-2. Why is `Recipe.Ingredients` read-only outside `Recipe`?
-3. Why should ingredient changes go through methods on the `Recipe` aggregate root?
-4. What is the difference between an entity and a value object?
-5. Is Clean Architecture automatically better for every application?
+1. In which layer is the rule "a recipe has 1–10 ingredients" and why there?
+2. Why is `IRecipeRepository` in the application layer and not in the infrastructure?
+3. What is the difference between an entity and a value object?
+4. Why is `Recipe.Ingredients` read-only outside `Recipe`?
+5. When would you return a `Result` and when throw an exception?
+6. Is Clean Architecture the right choice for every application?
 
 ---
 
 ## The main idea
 
-The database, UI and frameworks matter—but they do not define the CookBook.
+The database, the UI and frameworks matter, but they do not define CookBook.
 
-The enduring part is the language and behavior of recipes and ingredients.
-
-> Model the rules first. Attach technical details (database) afterward.
+> Model the rules first. Attach the technical details afterwards.
 
 ---
 
@@ -907,6 +920,5 @@ The enduring part is the language and behavior of recipes and ingredients.
 - Alistair Cockburn, [Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture), 2005.
 - Jeffrey Palermo, [The Onion Architecture](https://jeffreypalermo.com/2008/07/the-onion-architecture-part-1/), 2008.
 - Robert C. Martin, [The Clean Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html), 2012.
-- Microsoft, [.NET class library overview](https://learn.microsoft.com/dotnet/standard/class-library-overview).
 - Microsoft, [Domain model structure](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/microservice-domain-model).
 - Adam Varsányi, *Migrace technologického kurzu ICS na Clean Architecture*, 2026.
