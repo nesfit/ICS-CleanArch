@@ -1,0 +1,31 @@
+using CookBook.Domain.Recipes.Enums;
+
+namespace CookBook.Presentation.MauiApplication.Controls.Recipe;
+
+public partial class RecipeMinimalDurationPickerControl
+{
+    public RecipeMinimalDurationPickerControl()
+    {
+        InitializeComponent();
+    }
+
+    public static readonly BindableProperty UsePickerProperty =
+        BindableProperty.Create(nameof(UsePicker), typeof(bool?), typeof(RecipeMinimalDurationPickerControl), null, defaultBindingMode: BindingMode.TwoWay);
+    public bool? UsePicker
+    {
+        get => (bool?)GetValue(UsePickerProperty);
+        set => SetValue(UsePickerProperty, value);
+    }
+    
+    public static readonly BindableProperty SelectedValueProperty =
+        BindableProperty.Create(nameof(SelectedValue), typeof(TimeSpan?), typeof(RecipeMinimalDurationPickerControl), null, defaultBindingMode: BindingMode.TwoWay);
+    public TimeSpan? SelectedValue
+    {
+        get => (TimeSpan?)GetValue(SelectedValueProperty);
+        set => SetValue(SelectedValueProperty, value);
+    }
+
+}
+
+
+

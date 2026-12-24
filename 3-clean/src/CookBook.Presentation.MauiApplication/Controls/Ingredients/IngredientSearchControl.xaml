@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:helpers="using:CookBook.Presentation.MauiApplication.Helpers"
+             x:Class="CookBook.Presentation.MauiApplication.Controls.Ingredients.IngredientSearchControl"
+             x:Name="Root">
+
+    <VerticalStackLayout Spacing="10"
+                         WidthRequest="250">
+        <Label FontSize="12"
+               Text="{helpers:DynamicTranslate LocalizationManager={StaticResource IngredientsControlsLocalizationManager}, Text=Search_Title_Text}" />
+        <Entry Placeholder="{helpers:DynamicTranslate LocalizationManager={StaticResource IngredientsControlsLocalizationManager}, Text=Search_Placeholder_Text}"
+               Text="{Binding Source={x:Reference Root}, Path=SearchText, Mode=TwoWay}" />
+    </VerticalStackLayout>
+</ContentView>
+

@@ -1,0 +1,44 @@
+﻿using CookBook.Application.IntegrationTests.Infrastructure;
+using CookBook.Application.Recipes;
+
+namespace CookBook.Application.IntegrationTests.Recipes;
+
+public class GetRecipeListByContainingIngredientNameTests : BaseIntegrationTest
+{
+    [Fact]
+    public async Task Get_Recipe_List_By_Containing_IngredientName_With_Substring_Lem_Returns_Recipes_Containing_Lemon()
+    {
+        // Arrange
+        var expectedRecipeIds = new[]
+        {
+            Recipes.WithTwoIngredients.Id,
+            Recipes.WithDuplicateIngredientEntries.Id
+        };
+
+
+        // Act
+        var result = await RecipeService.GetListByIngredientNameAsync("LeM");
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(expectedRecipeIds.Length, result.Value.Count);
+        foreach (var expectedRecipeId in expectedRecipeIds)
+        {
+            Assert.Contains(result.Value, recipe => recipe.Id == expectedRecipeId);
+        }
+    }
+
+    [Fact]
+    public async Task Get_Recipe_List_By_Containing_IngredientName_With_Water_Returns_All_Recipes()
+    {
+        // Arrange
+
+        // Act
+        var result = await RecipeService.GetListByIngredientNameAsync("water");
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(Recipes.All.Count, result.Value.Count);
+        Assert.All(Recipes.All, recipe => Assert.Contains(result.Value, resultRecipe => resultRecipe.Id == recipe.Id));
+    }
+}

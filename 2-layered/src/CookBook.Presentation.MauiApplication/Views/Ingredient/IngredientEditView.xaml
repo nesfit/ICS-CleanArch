@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:ContentPageBase xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                       xmlns:views="clr-namespace:CookBook.Presentation.MauiApplication.Views"
+                       xmlns:viewModels="clr-namespace:CookBook.Presentation.MauiApplication.ViewModels"
+                       xmlns:texts="clr-namespace:CookBook.Presentation.MauiApplication.Resources.Texts"
+                       xmlns:xaml="clr-namespace:Microsoft.Maui.Controls.Xaml;assembly=Microsoft.Maui.Controls.Xaml"
+                       xmlns:ingredients="using:CookBook.Presentation.MauiApplication.Controls.Ingredients"
+                       x:Class="CookBook.Presentation.MauiApplication.Views.Ingredient.IngredientEditView"
+                       x:DataType="viewModels:IngredientEditViewModel"
+                       Title="{xaml:Static texts:IngredientEditViewTexts.Page_Title}"
+                       Style="{StaticResource ContentPageStyle}">
+
+    <ingredients:IngredientFormBaseView
+        Ingredient="{Binding Ingredient}"
+        CancelChangesCommand="{Binding CancelChangesCommand}"
+        SaveCommand="{Binding SaveCommand}"
+        ValidateIngredientCommand="{Binding ValidateIngredientCommand}"/>
+
+</views:ContentPageBase>
