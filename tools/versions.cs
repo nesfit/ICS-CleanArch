@@ -1,11 +1,11 @@
-// Keeps the files shared by 2-layered and 3-clean identical.
+// Keeps the files shared by 2-clean-services and 3-clean identical.
 //
 //   dotnet run tools/versions.cs            checks the files, used before a pull request
-//   dotnet run tools/versions.cs -- sync    copies the shared files from 2-layered to 3-clean
+//   dotnet run tools/versions.cs -- sync    copies the shared files from 2-clean-services to 3-clean
 //
 // A file that exists in both versions is shared, unless it is listed in tools/different-files.txt.
 
-const string source = "2-layered";
+const string source = "2-clean-services";
 const string target = "3-clean";
 const string listPath = "tools/different-files.txt";
 
