@@ -14,7 +14,7 @@ using MediatR;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public partial class RecipeListViewModel(
-    IMediator mediator,
+    ISender sender,
     INavigationService navigationService,
     IMessengerService messengerService)
     : ViewModelWithPager<RecipeFilter, RecipeSortParameter>(messengerService), IRecipient<RecipeEditMessage>, IRecipient<RecipeDeleteMessage>, IRecipient<LanguageChangedMessage>
@@ -101,7 +101,7 @@ public partial class RecipeListViewModel(
 
     protected override async Task LoadPageAsync()
     {
-        var result = (await mediator.Send(new GetRecipeListQuery(Filter.ToGridifyQuery(PagingOptions))));
+        var result = (await sender.Send(new GetRecipeListQuery(Filter.ToGridifyQuery(PagingOptions))));
         if (result.IsFailure)
         {
             return;

@@ -11,7 +11,7 @@ using CookBook.Presentation.MauiApplication.Services.Interfaces;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public partial class IngredientListViewModel(
-    IngredientService ingredientService,
+    ServiceRunner<IngredientService> ingredientService,
     INavigationService navigationService,
     IMessengerService messengerService)
     : ViewModelWithPager<IngredientFilter, IngredientsSortParameter>(messengerService), IRecipient<IngredientEditMessage>, IRecipient<IngredientDeleteMessage>
@@ -30,7 +30,7 @@ public partial class IngredientListViewModel(
     
     protected override async Task LoadPageAsync()
     {
-        var result = await ingredientService.GetListAsync(Filter, PagingOptions);
+        var result = await ingredientService.RunAsync(service => service.GetListAsync(Filter, PagingOptions));
         if (!result.IsSuccess)
         {
             return;

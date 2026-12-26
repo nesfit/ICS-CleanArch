@@ -5,13 +5,14 @@ using CookBook.Application.Recipes.Models;
 using CookBook.Domain.Recipes.ValueObjects;
 using CookBook.Presentation.MauiApplication.Extensions;
 using CookBook.Presentation.MauiApplication.Messages;
+using CookBook.Presentation.MauiApplication.Services;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public partial class RecipeEditViewModel(
-    RecipeService recipeService,
-    IngredientService ingredientService,
+    ServiceRunner<RecipeService> recipeService,
+    ServiceRunner<IngredientService> ingredientService,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
@@ -41,7 +42,7 @@ public partial class RecipeEditViewModel(
 
         if (Id != Guid.Empty)
         {
-            var result = await recipeService.GetDetailAsync(Id);
+            var result = await recipeService.RunAsync(service => service.GetDetailAsync(Id));
             if (result.IsSuccess)
             {
                 _recipeResponse = result.Value;
@@ -170,7 +171,7 @@ public partial class RecipeEditViewModel(
             RecipeDuration.CreateObject(Recipe.Duration).Value,
             Recipe.RecipeType,
             ingredients);
-        var updateResult = await recipeService.UpdateAsync(request);
+        var updateResult = await recipeService.RunAsync(service => service.UpdateAsync(request));
         if (updateResult.IsFailure)
         {
             await alertService.DisplayErrorAsync(updateResult.Error);

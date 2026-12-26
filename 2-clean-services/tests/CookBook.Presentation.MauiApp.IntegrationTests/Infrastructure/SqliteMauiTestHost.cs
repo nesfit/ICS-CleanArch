@@ -34,8 +34,8 @@ public sealed class SqliteMauiTestHost : IAsyncDisposable
 
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddApplicationServices();
         services.AddAppServices();
+        services.AddApplicationServices();
 
         services.AddDbContext<CookBookDbContext>(options => options.UseSqlite(connection));
         services.AddScoped<ICookBookDbContext>(provider => provider.GetRequiredService<CookBookDbContext>());

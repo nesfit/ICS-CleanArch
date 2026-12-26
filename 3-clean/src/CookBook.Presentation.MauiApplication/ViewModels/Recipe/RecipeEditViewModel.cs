@@ -12,11 +12,11 @@ using MediatR;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public partial class RecipeEditViewModel(
-    IMediator mediator,
+    ISender sender,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
-    : RecipeFormBaseViewModel(mediator, navigationService, messengerService), IQueryAttributable
+    : RecipeFormBaseViewModel(sender, navigationService, messengerService), IQueryAttributable
 {
     private RecipeResponse? _recipeResponse;
     
@@ -42,7 +42,7 @@ public partial class RecipeEditViewModel(
 
         if (Id.Value != Guid.Empty)
         {
-            var result = (await Mediator.Send(new GetRecipeDetailQuery(Id)));
+            var result = (await Sender.Send(new GetRecipeDetailQuery(Id)));
             if (result.IsSuccess)
             {
                 _recipeResponse = result.Value;
@@ -171,7 +171,7 @@ public partial class RecipeEditViewModel(
             RecipeDuration.CreateObject(Recipe.Duration).Value,
             Recipe.RecipeType,
             ingredients);
-        var updateResult = await Mediator.Send(new UpdateRecipeCommand(request));
+        var updateResult = await Sender.Send(new UpdateRecipeCommand(request));
         if (updateResult.IsFailure)
         {
             await alertService.DisplayErrorAsync(updateResult.Error);

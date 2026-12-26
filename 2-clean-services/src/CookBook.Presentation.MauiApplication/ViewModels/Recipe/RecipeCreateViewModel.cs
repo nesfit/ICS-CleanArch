@@ -2,6 +2,7 @@
 using CookBook.Application.Recipes.Models;
 using CookBook.Presentation.MauiApplication.Extensions;
 using CookBook.Presentation.MauiApplication.Messages;
+using CookBook.Presentation.MauiApplication.Services;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 using CommunityToolkit.Mvvm.Input;
 using CookBook.Application.Recipes;
@@ -10,8 +11,8 @@ using CookBook.Domain.Recipes.ValueObjects;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public partial class RecipeCreateViewModel(
-    RecipeService recipeService,
-    IngredientService ingredientService,
+    ServiceRunner<RecipeService> recipeService,
+    ServiceRunner<IngredientService> ingredientService,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
@@ -74,7 +75,7 @@ public partial class RecipeCreateViewModel(
             Recipe.RecipeType,
             ingredients);
 
-        var result = await recipeService.CreateAsync(request);
+        var result = await recipeService.RunAsync(service => service.CreateAsync(request));
         if (result.IsFailure)
         {
             await alertService.DisplayErrorAsync(result.Error);

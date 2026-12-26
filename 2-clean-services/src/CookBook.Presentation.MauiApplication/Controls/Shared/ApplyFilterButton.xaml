@@ -11,7 +11,7 @@
             Padding="12,6"
             Command="{Binding Source={x:Reference Root}, Path=ApplyCommand}"
             CornerRadius="5"
-            FontFamily="MontserratMedium"
+            FontFamily="OpenSansSemibold"
             Style="{StaticResource PrimaryButtonStyle}"
             Text="{helpers:DynamicTranslate LocalizationManager={StaticResource ControlsLocalizationManager}, Text=ApplyFilter_Button_Text}"
             VerticalOptions="Start" />

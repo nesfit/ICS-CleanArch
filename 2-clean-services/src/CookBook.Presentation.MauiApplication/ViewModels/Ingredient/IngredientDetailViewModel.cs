@@ -15,8 +15,8 @@ using CookBook.Presentation.MauiApplication.Services.Interfaces;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public partial class IngredientDetailViewModel(
-    RecipeService recipeService,
-    IngredientService ingredientService,
+    ServiceRunner<RecipeService> recipeService,
+    ServiceRunner<IngredientService> ingredientService,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
@@ -41,7 +41,7 @@ public partial class IngredientDetailViewModel(
     {
         await base.LoadDataAsync();
 
-        var result = await ingredientService.GetDetailAsync(Id);
+        var result = await ingredientService.RunAsync(service => service.GetDetailAsync(Id));
         if (!result.IsSuccess)
         {
             return;
@@ -49,7 +49,7 @@ public partial class IngredientDetailViewModel(
 
         Ingredient = result.Value;
         
-        var recipeResult = await recipeService.GetListByIngredientIdAsync(Id);
+        var recipeResult = await recipeService.RunAsync(service => service.GetListByIngredientIdAsync(Id));
         if (recipeResult.IsSuccess)
         {
             RecipesUsingIngredient.Clear();
@@ -65,7 +65,7 @@ public partial class IngredientDetailViewModel(
     {
         if (Ingredient is not null)
         {
-            var result = await ingredientService.DeleteAsync(Id);
+            var result = await ingredientService.RunAsync(service => service.DeleteAsync(Id));
             if (!result.IsSuccess)
             {
                 await alertService.DisplayAsync(IngredientDetailViewModelTexts.DeleteError_Alert_Title, IngredientDetailViewModelTexts.DeleteError_Alert_Message);

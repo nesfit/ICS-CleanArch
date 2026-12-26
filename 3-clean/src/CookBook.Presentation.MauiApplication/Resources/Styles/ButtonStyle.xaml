@@ -6,7 +6,7 @@
     
     <Style x:Key="ButtonStyleBase" TargetType="Button">
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="FontFamily" Value="MontserratMedium" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="CornerRadius" Value="5" />
     </Style>
     

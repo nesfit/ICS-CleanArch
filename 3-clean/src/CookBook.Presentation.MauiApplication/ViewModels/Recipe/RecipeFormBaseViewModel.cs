@@ -24,7 +24,7 @@ using MediatR;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public abstract partial class RecipeFormBaseViewModel(
-    IMediator mediator,
+    ISender sender,
     INavigationService navigationService,
     IMessengerService messengerService)
     : ViewModelBase(messengerService),
@@ -32,7 +32,7 @@ public abstract partial class RecipeFormBaseViewModel(
         IRecipient<RecipeIngredientAddMessage>,
         IRecipient<RecipeIngredientDeleteMessage>
 {
-    protected readonly IMediator Mediator = mediator;
+    protected readonly ISender Sender = sender;
     protected readonly INavigationService NavigationService = navigationService;
 
     private readonly RecipeFormModel.Validator _recipeValidator = new();
@@ -67,7 +67,7 @@ public abstract partial class RecipeFormBaseViewModel(
     protected async Task LoadIngredientsAsync()
     {
         var paging = new PagingOptions { PageSize = 1000 };
-        var result = await Mediator.Send(new GetIngredientListQuery(new IngredientFilter().ToGridifyQuery(paging)));
+        var result = await Sender.Send(new GetIngredientListQuery(new IngredientFilter().ToGridifyQuery(paging)));
         if (!result.IsSuccess)
             return;
 

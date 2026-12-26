@@ -18,7 +18,7 @@ using MediatR;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public partial class IngredientDetailViewModel(
-    IMediator mediator,
+    ISender sender,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
@@ -43,7 +43,7 @@ public partial class IngredientDetailViewModel(
     {
         await base.LoadDataAsync();
 
-        var result = (await mediator.Send(new GetIngredientDetailQuery(Id)));
+        var result = (await sender.Send(new GetIngredientDetailQuery(Id)));
         if (!result.IsSuccess)
         {
             return;
@@ -51,7 +51,7 @@ public partial class IngredientDetailViewModel(
 
         Ingredient = result.Value;
         
-        var recipeResult = await mediator.Send(new GetRecipeListByContainingIngredientIdQuery(Id));
+        var recipeResult = await sender.Send(new GetRecipeListByContainingIngredientIdQuery(Id));
         if (recipeResult.IsSuccess)
         {
             RecipesUsingIngredient.Clear();
@@ -67,7 +67,7 @@ public partial class IngredientDetailViewModel(
     {
         if (Ingredient is not null)
         {
-            var result = await mediator.Send(new DeleteIngredientCommand(Id));
+            var result = await sender.Send(new DeleteIngredientCommand(Id));
             if (!result.IsSuccess)
             {
                 await alertService.DisplayAsync(IngredientDetailViewModelTexts.DeleteError_Alert_Title, IngredientDetailViewModelTexts.DeleteError_Alert_Message);
