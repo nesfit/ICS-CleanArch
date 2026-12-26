@@ -1,5 +1,6 @@
 ﻿using CookBook.Application.Ingredients;
 using CookBook.Application.Recipes.Models;
+using CookBook.Presentation.MauiApplication.Extensions;
 using CookBook.Presentation.MauiApplication.Messages;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 using CommunityToolkit.Mvvm.Input;
@@ -12,7 +13,8 @@ public partial class RecipeCreateViewModel(
     RecipeService recipeService,
     IngredientService ingredientService,
     INavigationService navigationService,
-    IMessengerService messengerService)
+    IMessengerService messengerService,
+    IAlertService alertService)
     : RecipeFormBaseViewModel(ingredientService, navigationService, messengerService)
 {
     protected override async Task LoadDataAsync()
@@ -72,11 +74,16 @@ public partial class RecipeCreateViewModel(
             Recipe.RecipeType,
             ingredients);
 
-        await recipeService.CreateAsync(request);
+        var result = await recipeService.CreateAsync(request);
+        if (result.IsFailure)
+        {
+            await alertService.DisplayErrorAsync(result.Error);
+            return;
+        }
 
-        MessengerService.Send(new RecipeEditMessage { RecipeId = Recipe.Id });
+        MessengerService.Send(new RecipeEditMessage { RecipeId = result.Value });
 
-        NavigationService.SendBackButtonPressed();
+        await NavigationService.GoBackAsync();
     }
     
     

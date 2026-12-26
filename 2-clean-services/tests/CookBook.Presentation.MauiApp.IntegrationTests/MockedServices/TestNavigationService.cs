@@ -24,9 +24,9 @@ public class TestNavigationService : INavigationService
         return Task.CompletedTask;
     }
 
-    public bool SendBackButtonPressed()
+    public Task GoBackAsync()
     {
         BackNavigationCalled = true;
-        return true;
+        return Task.CompletedTask;
     }
 }

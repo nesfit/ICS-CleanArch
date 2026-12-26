@@ -132,4 +132,7 @@
   <data name="Sort_DescOption_Text" xml:space="preserve">
       <value>Sestupně</value>
   </data>
+  <data name="Error_Alert_Title" xml:space="preserve">
+    <value>Chyba</value>
+  </data>
 </root>

@@ -1,6 +1,8 @@
 ﻿using CookBook.Common.Tests;
+using CookBook.Domain.Ingredients.Errors;
 using CookBook.Domain.Recipes.Enums;
 using CookBook.Presentation.MauiApp.IntegrationTests.MockedServices;
+using CookBook.Presentation.MauiApplication.Extensions;
 using CookBook.Presentation.MauiApplication.Messages;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 using CookBook.Presentation.MauiApplication.ViewModels;
@@ -155,6 +157,38 @@ public class RecipeCreateViewModelTests : MauiTestsBase
             await vm.SaveRecipeCommand.ExecuteAsync(null);
 
             Assert.Equal(startCount, GetDbContext(sp).Recipes.Count());
+            Assert.False(navigation.BackNavigationCalled);
+        });
+    }
+
+    [Fact]
+    public async Task SaveRecipeCommand_Should_Show_Error_And_Stay_Open_When_Ingredient_Was_Deleted()
+    {
+        await ExecuteScopeAsync(async sp =>
+        {
+            var navigation = (TestNavigationService)sp.GetRequiredService<INavigationService>();
+            var messenger = (TestMessengerService)sp.GetRequiredService<IMessengerService>();
+            var alert = (TestAlertService)sp.GetRequiredService<IAlertService>();
+            var vm = sp.GetRequiredService<RecipeCreateViewModel>();
+            var unusedId = Ingredients.Unused.Id;
+
+            await vm.OnAppearingAsync();
+
+            vm.Recipe.Name = "recipe with a deleted ingredient";
+            vm.Recipe.Duration = TimeSpan.FromMinutes(25);
+            vm.Recipe.RecipeType = RecipeType.MainDish;
+
+            vm.SelectedNewIngredient = vm.Ingredients.Single(x => x.Id == unusedId);
+            vm.IngredientAmountNew.Amount = 1;
+            vm.IngredientAmountNew.Unit = MeasurementUnit.Pieces;
+            await vm.AddNewIngredientToRecipeCommand.ExecuteAsync(null);
+
+            await GetDbContext(sp).Ingredients.Where(i => i.Id == unusedId).ExecuteDeleteAsync();
+
+            await vm.SaveRecipeCommand.ExecuteAsync(null);
+
+            Assert.Equal(IngredientErrors.IngredientNotFoundError(unusedId).ToLocalizedMessage(), alert.Message);
+            Assert.Empty(messenger.SentMessages);
             Assert.False(navigation.BackNavigationCalled);
         });
     }

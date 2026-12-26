@@ -1,6 +1,8 @@
 ﻿using CookBook.Common.Tests;
 using CookBook.Domain.Recipes.Enums;
+using CookBook.Domain.Recipes.Errors;
 using CookBook.Presentation.MauiApp.IntegrationTests.MockedServices;
+using CookBook.Presentation.MauiApplication.Extensions;
 using CookBook.Presentation.MauiApplication.Messages;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 using CookBook.Presentation.MauiApplication.ViewModels;
@@ -390,6 +392,32 @@ public class RecipeEditViewModelTests : MauiTestsBase
 
             // Assert unchanged
             Assert.Equal(before, after);
+        });
+    }
+
+    [Fact]
+    public async Task SaveRecipeCommand_Should_Show_Error_And_Stay_Open_When_Recipe_Was_Deleted()
+    {
+        await ExecuteScopeAsync(async sp =>
+        {
+            var navigation = (TestNavigationService)sp.GetRequiredService<INavigationService>();
+            var messenger = (TestMessengerService)sp.GetRequiredService<IMessengerService>();
+            var alert = (TestAlertService)sp.GetRequiredService<IAlertService>();
+            var vm = sp.GetRequiredService<RecipeEditViewModel>();
+            var recipeId = Recipes.WithSingleIngredient.Id;
+            vm.Id = recipeId;
+
+            await vm.OnAppearingAsync();
+            vm.Recipe.Name = "updated recipe name";
+
+            await GetDbContext(sp).Recipes.Where(r => r.Id == recipeId).ExecuteDeleteAsync();
+
+            // Act
+            await vm.SaveRecipeCommand.ExecuteAsync(null);
+
+            Assert.Equal(RecipeErrors.RecipeNotFoundError(recipeId).ToLocalizedMessage(), alert.Message);
+            Assert.Empty(messenger.SentMessages);
+            Assert.False(navigation.BackNavigationCalled);
         });
     }
 }

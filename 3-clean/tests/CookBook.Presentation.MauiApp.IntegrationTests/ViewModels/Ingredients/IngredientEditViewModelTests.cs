@@ -1,8 +1,11 @@
 ﻿using CookBook.Common.Tests;
+using CookBook.Domain.Ingredients.Errors;
 using CookBook.Domain.Ingredients.ValueObjects;
 using CookBook.Presentation.MauiApp.IntegrationTests.MockedServices;
+using CookBook.Presentation.MauiApplication.Extensions;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 using CookBook.Presentation.MauiApplication.ViewModels;
+using Microsoft.EntityFrameworkCore;
 
 namespace CookBook.Presentation.MauiApp.IntegrationTests.ViewModels.Ingredients;
 
@@ -95,6 +98,33 @@ public class IngredientEditViewModelTests : MauiTestsBase
 
             // Assert unchanged
             Assert.Equal(before, after);
+        });
+    }
+
+    [Fact]
+    public async Task SaveAsync_Should_Show_Error_And_Stay_Open_When_Ingredient_Was_Deleted()
+    {
+        await ExecuteScopeAsync(async sp =>
+        {
+            var navigation = (TestNavigationService)sp.GetRequiredService<INavigationService>();
+            var messenger = (TestMessengerService)sp.GetRequiredService<IMessengerService>();
+            var alert = (TestAlertService)sp.GetRequiredService<IAlertService>();
+            var vm = sp.GetRequiredService<IngredientEditViewModel>();
+            var unusedId = Ingredients.Unused.Id;
+            vm.Id = unusedId;
+
+            await vm.OnAppearingAsync();
+            vm.Ingredient.Name = "updated name";
+
+            await GetDbContext(sp).Ingredients.Where(i => i.Id == unusedId).ExecuteDeleteAsync();
+
+            // Act
+            await vm.SaveCommand.ExecuteAsync(null);
+
+            Assert.Equal(IngredientErrors.IngredientNotFoundError(unusedId).ToLocalizedMessage(), alert.Message);
+            Assert.Empty(messenger.SentMessages);
+            Assert.False(navigation.BackNavigationCalled);
+            Assert.Equal("updated name", vm.Ingredient.Name);
         });
     }
 }

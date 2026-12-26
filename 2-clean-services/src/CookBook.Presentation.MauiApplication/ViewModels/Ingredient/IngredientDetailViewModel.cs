@@ -67,7 +67,7 @@ public partial class IngredientDetailViewModel(
                 return;
             }
             MessengerService.Send(new IngredientDeleteMessage());
-            navigationService.SendBackButtonPressed();
+            await navigationService.GoBackAsync();
         }
     }
 

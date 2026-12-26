@@ -8,5 +8,5 @@ public interface INavigationService
 
     Task GoToAsync(string route);
     Task GoToAsync(string route, IDictionary<string, object?> parameters);
-    bool SendBackButtonPressed();
+    Task GoBackAsync();
 }

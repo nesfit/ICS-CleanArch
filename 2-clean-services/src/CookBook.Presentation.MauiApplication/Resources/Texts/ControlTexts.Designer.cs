@@ -70,6 +70,15 @@ namespace CookBook.Presentation.MauiApplication.Resources.Texts {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Error.
+        /// </summary>
+        internal static string Error_Alert_Title {
+            get {
+                return ResourceManager.GetString("Error_Alert_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Page size.
         /// </summary>
         internal static string PageSize_Title_Text {

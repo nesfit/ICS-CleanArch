@@ -21,7 +21,8 @@ namespace CookBook.Presentation.MauiApplication.ViewModels;
 public partial class  RecipeDetailViewModel(
     RecipeService recipeService,
     INavigationService navigationService,
-    IMessengerService messengerService)
+    IMessengerService messengerService,
+    IAlertService alertService)
     : ViewModelBase(messengerService), IRecipient<RecipeEditMessage>, IRecipient<RecipeIngredientAddMessage>,
         IRecipient<RecipeIngredientDeleteMessage>
 {
@@ -61,12 +62,15 @@ public partial class  RecipeDetailViewModel(
         if (Recipe is not null)
         {
             var result = await recipeService.DeleteAsync(Id);
-            if (result.IsSuccess)
+            if (result.IsFailure)
             {
-                MessengerService.Send(new RecipeDeleteMessage());
-
-                navigationService.SendBackButtonPressed();
+                await alertService.DisplayErrorAsync(result.Error);
+                return;
             }
+
+            MessengerService.Send(new RecipeDeleteMessage());
+
+            await navigationService.GoBackAsync();
         }
     }
     
@@ -98,7 +102,10 @@ public partial class  RecipeDetailViewModel(
         var request = new AddRecipeReviewRequest(ReviewNew.Mark, ReviewNew.Description);
         var result = await recipeService.AddReviewAsync(Id, request);
         if (result.IsFailure)
+        {
+            await alertService.DisplayErrorAsync(result.Error);
             return;
+        }
 
         var createdReview = new RecipeReviewResponse(result.Value, request.Rating, request.Comment);
         Reviews.Insert(0, createdReview);
@@ -115,7 +122,10 @@ public partial class  RecipeDetailViewModel(
 
         var result = await recipeService.RemoveReviewAsync(Id, review.Id);
         if (result.IsFailure)
+        {
+            await alertService.DisplayErrorAsync(result.Error);
             return;
+        }
 
         Reviews.Remove(review);
         RecalculateAverageMark();

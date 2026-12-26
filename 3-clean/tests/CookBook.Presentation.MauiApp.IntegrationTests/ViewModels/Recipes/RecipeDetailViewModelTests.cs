@@ -1,7 +1,10 @@
 ﻿using CookBook.Common.Tests;
+using CookBook.Domain.Recipes.Errors;
 using CookBook.Presentation.MauiApp.IntegrationTests.MockedServices;
+using CookBook.Presentation.MauiApplication.Extensions;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 using CookBook.Presentation.MauiApplication.ViewModels;
+using Microsoft.EntityFrameworkCore;
 
 namespace CookBook.Presentation.MauiApp.IntegrationTests.ViewModels.Recipes;
 
@@ -58,6 +61,78 @@ public class RecipeDetailViewModelTests : MauiTestsBase
             await vm.GoToEditCommand.ExecuteAsync(null);
 
             Assert.True(navigation.Navigated);
+        });
+    }
+
+    [Fact]
+    public async Task DeleteCommand_Should_Show_Error_And_Stay_Open_When_Recipe_Was_Deleted()
+    {
+        await ExecuteScopeAsync(async sp =>
+        {
+            var navigation = (TestNavigationService)sp.GetRequiredService<INavigationService>();
+            var messenger = (TestMessengerService)sp.GetRequiredService<IMessengerService>();
+            var alert = (TestAlertService)sp.GetRequiredService<IAlertService>();
+            var vm = sp.GetRequiredService<RecipeDetailViewModel>();
+            var recipeId = Recipes.WithSingleIngredient.Id;
+            vm.Id = recipeId;
+            await vm.OnAppearingAsync();
+
+            await GetDbContext(sp).Recipes.Where(r => r.Id == recipeId).ExecuteDeleteAsync();
+
+            await vm.DeleteCommand.ExecuteAsync(null);
+
+            Assert.Equal(RecipeErrors.RecipeNotFoundError(recipeId).ToLocalizedMessage(), alert.Message);
+            Assert.Empty(messenger.SentMessages);
+            Assert.False(navigation.BackNavigationCalled);
+        });
+    }
+
+    [Fact]
+    public async Task AddReviewCommand_Should_Show_Error_And_Keep_Review_When_Recipe_Was_Deleted()
+    {
+        await ExecuteScopeAsync(async sp =>
+        {
+            var alert = (TestAlertService)sp.GetRequiredService<IAlertService>();
+            var vm = sp.GetRequiredService<RecipeDetailViewModel>();
+            var recipeId = Recipes.WithSingleIngredient.Id;
+            vm.Id = recipeId;
+            await vm.OnAppearingAsync();
+            var reviewCount = vm.Reviews.Count;
+
+            vm.ReviewNew.Description = "very good";
+            await GetDbContext(sp).Recipes.Where(r => r.Id == recipeId).ExecuteDeleteAsync();
+
+            await vm.AddReviewCommand.ExecuteAsync(null);
+
+            Assert.Equal(RecipeErrors.RecipeNotFoundError(recipeId).ToLocalizedMessage(), alert.Message);
+            Assert.Equal(reviewCount, vm.Reviews.Count);
+            Assert.Equal("very good", vm.ReviewNew.Description);
+        });
+    }
+
+    [Fact]
+    public async Task RemoveReviewCommand_Should_Show_Error_And_Keep_Review_When_Recipe_Was_Deleted()
+    {
+        await ExecuteScopeAsync(async sp =>
+        {
+            var alert = (TestAlertService)sp.GetRequiredService<IAlertService>();
+            var vm = sp.GetRequiredService<RecipeDetailViewModel>();
+            var recipeId = Recipes.WithSingleIngredient.Id;
+            vm.Id = recipeId;
+            await vm.OnAppearingAsync();
+
+            vm.ReviewNew.Description = "very good";
+            await vm.AddReviewCommand.ExecuteAsync(null);
+            var review = vm.Reviews.Single(r => r.Description == "very good");
+
+            var db = GetDbContext(sp);
+            db.ChangeTracker.Clear();
+            await db.Recipes.Where(r => r.Id == recipeId).ExecuteDeleteAsync();
+
+            await vm.RemoveReviewCommand.ExecuteAsync(review);
+
+            Assert.Equal(RecipeErrors.RecipeNotFoundError(recipeId).ToLocalizedMessage(), alert.Message);
+            Assert.Contains(review, vm.Reviews);
         });
     }
 }
