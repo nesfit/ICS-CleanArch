@@ -1,0 +1,55 @@
+name: Screenshots
+
+# Starts the MAUI application in a real window, goes through its screens and saves their pictures.
+# The pictures are used in the lectures and the run shows that the application starts and navigates.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/screenshots.yml
+      - tools/screenshots.cs
+      - '*/src/CookBook.Presentation.MauiApplication/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  screenshots:
+    name: Screenshots (${{ matrix.version }})
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [2-clean-services, 3-clean]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Install the MAUI workload
+        run: dotnet workload install maui-windows
+      # The Windows App SDK is not installed on the runner, so the application brings its own copy.
+      - name: Build the application
+        run: >
+          dotnet build ${{ matrix.version }}/src/CookBook.Presentation.MauiApplication
+          --configuration Release --runtime win-x64
+          -p:WindowsAppSDKSelfContained=true --output app
+      - name: Set the resolution of the screen
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+        continue-on-error: true
+      - name: Take the pictures
+        run: dotnet run tools/screenshots.cs -- app/CookBook.Presentation.MauiApplication.exe screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.version }}
+          path: screenshots
