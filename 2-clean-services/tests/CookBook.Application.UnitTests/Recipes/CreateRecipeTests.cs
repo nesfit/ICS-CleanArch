@@ -16,14 +16,16 @@ namespace CookBook.Application.UnitTests.Recipes;
 public class CreateRecipeTests
 {
     private readonly IRecipeRepository _recipeRepositoryMock;
-    private readonly IRepository<Ingredient> _ingredientRepositoryMock;
+    private readonly IIngredientRepository _ingredientRepositoryMock;
     private readonly RecipeService _service;
 
     public CreateRecipeTests()
     {
         _recipeRepositoryMock = Substitute.For<IRecipeRepository>();
 
-        _ingredientRepositoryMock = Substitute.For<IRepository<Ingredient>>();
+        _ingredientRepositoryMock = Substitute.For<IIngredientRepository>();
+        // Every ingredient exists, unless a test says otherwise.
+        _ingredientRepositoryMock.GetMissingIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>()).Returns([]);
         _service = new RecipeService(_recipeRepositoryMock, _ingredientRepositoryMock, Substitute.For<ICookBookDbContext>());
     }
 
@@ -46,8 +48,6 @@ public class CreateRecipeTests
             [
                 recipeIngredientRequest
             ]);
-
-        _ingredientRepositoryMock.GetByIdAsync(ingredient.Id).Returns(ingredient);
 
         // Act
         var result = await _service.CreateAsync(request);
@@ -131,7 +131,7 @@ public class CreateRecipeTests
                     MeasurementUnit.Pieces)
             ]);
 
-        _ingredientRepositoryMock.GetByIdAsync(missingId).Returns((Ingredient?)null);
+        _ingredientRepositoryMock.GetMissingIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>()).Returns([missingId]);
 
         // Act
         var result = await _service.CreateAsync(request);
@@ -160,8 +160,6 @@ public class CreateRecipeTests
             Duration: RecipeDuration.CreateObject(TimeSpan.FromMinutes(30)).Value,
             Type: RecipeType.MainDish,
             Ingredients: ingredients);
-
-        _ingredientRepositoryMock.GetByIdAsync(ingredient.Id).Returns(ingredient);
 
         // Act
         var result = await _service.CreateAsync(request);

@@ -28,6 +28,8 @@ public class CreateRecipeCommandTests
             .Returns(call => call.Arg<Recipe>().Id);
 
         _ingredientRepositoryMock = Substitute.For<IIngredientRepository>();
+        // Every ingredient exists, unless a test says otherwise.
+        _ingredientRepositoryMock.GetMissingIdsAsync(Arg.Any<IReadOnlyCollection<IngredientId>>()).Returns([]);
         _handler = new CreateRecipeCommandHandler(_recipeRepositoryMock, _ingredientRepositoryMock);
     }
 
@@ -51,8 +53,6 @@ public class CreateRecipeCommandTests
                 recipeIngredientRequest
             ]);
         var command = new CreateRecipeCommand(request);
-
-        _ingredientRepositoryMock.GetByIdAsync(ingredient.Id).Returns(ingredient);
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
@@ -139,7 +139,7 @@ public class CreateRecipeCommandTests
             ]);
         var command = new CreateRecipeCommand(request);
 
-        _ingredientRepositoryMock.GetByIdAsync(missingId).Returns((Ingredient?)null);
+        _ingredientRepositoryMock.GetMissingIdsAsync(Arg.Any<IReadOnlyCollection<IngredientId>>()).Returns([missingId]);
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
@@ -169,8 +169,6 @@ public class CreateRecipeCommandTests
             Type: RecipeType.MainDish,
             Ingredients: ingredients);
         var command = new CreateRecipeCommand(request);
-
-        _ingredientRepositoryMock.GetByIdAsync(ingredient.Id).Returns(ingredient);
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);

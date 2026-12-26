@@ -24,6 +24,8 @@ public class UpdateRecipeCommandTests
     {
         _recipeRepositoryMock = Substitute.For<IRecipeRepository>();
         _ingredientRepositoryMock = Substitute.For<IIngredientRepository>();
+        // Every ingredient exists, unless a test says otherwise.
+        _ingredientRepositoryMock.GetMissingIdsAsync(Arg.Any<IReadOnlyCollection<IngredientId>>()).Returns([]);
         _handler = new UpdateRecipeCommandHandler(_recipeRepositoryMock, _ingredientRepositoryMock);
     }
 
@@ -96,8 +98,6 @@ public class UpdateRecipeCommandTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(existingIngredient.Id).Returns(existingIngredient);
-        _ingredientRepositoryMock.GetByIdAsync(addedIngredient.Id).Returns(addedIngredient);
 
         // Act
         var result = await _handler.Handle(new UpdateRecipeCommand(request), CancellationToken.None);
@@ -128,7 +128,6 @@ public class UpdateRecipeCommandTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(ingredient.Id).Returns(ingredient);
 
         // Act
         var result = await _handler.Handle(new UpdateRecipeCommand(request), CancellationToken.None);
@@ -160,7 +159,6 @@ public class UpdateRecipeCommandTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(retainedIngredient.Id).Returns(retainedIngredient);
 
         // Act
         var result = await _handler.Handle(new UpdateRecipeCommand(request), CancellationToken.None);
@@ -194,8 +192,6 @@ public class UpdateRecipeCommandTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(retainedIngredient.Id).Returns(retainedIngredient);
-        _ingredientRepositoryMock.GetByIdAsync(addedIngredient.Id).Returns(addedIngredient);
 
         // Act
         var result = await _handler.Handle(new UpdateRecipeCommand(request), CancellationToken.None);
@@ -225,7 +221,7 @@ public class UpdateRecipeCommandTests
         // Assert
         Assert.True(result.IsFailure);
         Assert.Equal(RecipeErrors.RecipeNotFoundError(recipeId), result.Error);
-        await _ingredientRepositoryMock.DidNotReceive().GetByIdAsync(Arg.Any<IngredientId>());
+        await _ingredientRepositoryMock.DidNotReceive().GetMissingIdsAsync(Arg.Any<IReadOnlyCollection<IngredientId>>());
     }
 
     [Fact]
@@ -247,8 +243,7 @@ public class UpdateRecipeCommandTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(existingIngredient.Id).Returns(existingIngredient);
-        _ingredientRepositoryMock.GetByIdAsync(missingIngredientId).Returns((Ingredient?)null);
+        _ingredientRepositoryMock.GetMissingIdsAsync(Arg.Any<IReadOnlyCollection<IngredientId>>()).Returns([missingIngredientId]);
 
         // Act
         var result = await _handler.Handle(new UpdateRecipeCommand(request), CancellationToken.None);
@@ -276,7 +271,6 @@ public class UpdateRecipeCommandTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(ingredient.Id).Returns(ingredient);
 
         // Act
         var result = await _handler.Handle(new UpdateRecipeCommand(request), CancellationToken.None);
@@ -324,7 +318,6 @@ public class UpdateRecipeCommandTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(replacementIngredient.Id).Returns(replacementIngredient);
 
         // Act
         var result = await _handler.Handle(new UpdateRecipeCommand(request), CancellationToken.None);

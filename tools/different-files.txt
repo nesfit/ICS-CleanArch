@@ -1,6 +1,7 @@
 # Files that exist in both versions and are meant to differ, see tools/versions.cs.
 CookBook.slnx
 Directory.Packages.props
+src/CookBook.Application/ExternalInterfaces/IIngredientRepository.cs
 src/CookBook.Application/ExternalInterfaces/IRecipeRepository.cs
 src/CookBook.Application/ExternalInterfaces/IRepository.cs
 src/CookBook.Application/Ingredients/Models/IngredientListResponse.cs
@@ -31,6 +32,7 @@ src/CookBook.Infrastructure/CookBook.Infrastructure.csproj
 src/CookBook.Infrastructure/CookBookDbContext.cs
 src/CookBook.Infrastructure/Installer.cs
 src/CookBook.Infrastructure/Migrations/CookBookDbContextModelSnapshot.cs
+src/CookBook.Infrastructure/Repositories/EfIngredientRepository.cs
 src/CookBook.Infrastructure/Repositories/EfRecipeRepository.cs
 src/CookBook.Infrastructure/Repositories/EfRepository.cs
 src/CookBook.Presentation.MauiApplication/CookBook.Presentation.MauiApplication.csproj
@@ -49,6 +51,8 @@ src/CookBook.Presentation.MauiApplication/ViewModels/Recipe/RecipeListViewModel.
 tests/CookBook.Application.IntegrationTests/DbMigratorTests.cs
 tests/CookBook.Application.IntegrationTests/Infrastructure/BaseIntegrationTest.cs
 tests/CookBook.Application.IntegrationTests/Infrastructure/SqliteApplicationTestHost.cs
+tests/CookBook.Application.IntegrationTests/Ingredients/GetMissingIngredientIdsTests.cs
+tests/CookBook.ArchitectureTests/CookBook.ArchitectureTests.csproj
 tests/CookBook.Domain.UnitTests/Recipes/RecipeIngredientTests.cs
 tests/CookBook.Domain.UnitTests/Recipes/RecipeReviewTests.cs
 tests/CookBook.Domain.UnitTests/Recipes/RecipeTests.cs

@@ -16,13 +16,15 @@ namespace CookBook.Application.UnitTests.Recipes;
 public class UpdateRecipeTests
 {
     private readonly IRecipeRepository _recipeRepositoryMock;
-    private readonly IRepository<Ingredient> _ingredientRepositoryMock;
+    private readonly IIngredientRepository _ingredientRepositoryMock;
     private readonly RecipeService _service;
 
     public UpdateRecipeTests()
     {
         _recipeRepositoryMock = Substitute.For<IRecipeRepository>();
-        _ingredientRepositoryMock = Substitute.For<IRepository<Ingredient>>();
+        _ingredientRepositoryMock = Substitute.For<IIngredientRepository>();
+        // Every ingredient exists, unless a test says otherwise.
+        _ingredientRepositoryMock.GetMissingIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>()).Returns([]);
         _service = new RecipeService(_recipeRepositoryMock, _ingredientRepositoryMock, Substitute.For<ICookBookDbContext>());
     }
 
@@ -95,8 +97,6 @@ public class UpdateRecipeTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(existingIngredient.Id).Returns(existingIngredient);
-        _ingredientRepositoryMock.GetByIdAsync(addedIngredient.Id).Returns(addedIngredient);
 
         // Act
         var result = await _service.UpdateAsync(request);
@@ -127,7 +127,6 @@ public class UpdateRecipeTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(ingredient.Id).Returns(ingredient);
 
         // Act
         var result = await _service.UpdateAsync(request);
@@ -159,7 +158,6 @@ public class UpdateRecipeTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(retainedIngredient.Id).Returns(retainedIngredient);
 
         // Act
         var result = await _service.UpdateAsync(request);
@@ -193,8 +191,6 @@ public class UpdateRecipeTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(retainedIngredient.Id).Returns(retainedIngredient);
-        _ingredientRepositoryMock.GetByIdAsync(addedIngredient.Id).Returns(addedIngredient);
 
         // Act
         var result = await _service.UpdateAsync(request);
@@ -224,7 +220,7 @@ public class UpdateRecipeTests
         // Assert
         Assert.True(result.IsFailure);
         Assert.Equal(RecipeErrors.RecipeNotFoundError(recipeId), result.Error);
-        await _ingredientRepositoryMock.DidNotReceive().GetByIdAsync(Arg.Any<Guid>());
+        await _ingredientRepositoryMock.DidNotReceive().GetMissingIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>());
     }
 
     [Fact]
@@ -246,8 +242,7 @@ public class UpdateRecipeTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(existingIngredient.Id).Returns(existingIngredient);
-        _ingredientRepositoryMock.GetByIdAsync(missingIngredientId).Returns((Ingredient?)null);
+        _ingredientRepositoryMock.GetMissingIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>()).Returns([missingIngredientId]);
 
         // Act
         var result = await _service.UpdateAsync(request);
@@ -275,7 +270,6 @@ public class UpdateRecipeTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(ingredient.Id).Returns(ingredient);
 
         // Act
         var result = await _service.UpdateAsync(request);
@@ -323,7 +317,6 @@ public class UpdateRecipeTests
         var request = new RecipeUpdateWithIngredientsRequest(recipe.Id, null, null, null, null, null, ingredients);
 
         _recipeRepositoryMock.GetByIdAsync(recipe.Id).Returns(recipe);
-        _ingredientRepositoryMock.GetByIdAsync(replacementIngredient.Id).Returns(replacementIngredient);
 
         // Act
         var result = await _service.UpdateAsync(request);

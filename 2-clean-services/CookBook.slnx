@@ -14,6 +14,7 @@
   <Folder Name="/Tests/">
     <Project Path="tests/CookBook.Application.IntegrationTests/CookBook.Application.IntegrationTests.csproj" />
     <Project Path="tests/CookBook.Application.UnitTests/CookBook.Application.UnitTests.csproj" />
+    <Project Path="tests/CookBook.ArchitectureTests/CookBook.ArchitectureTests.csproj" />
     <Project Path="tests/CookBook.Common.Tests/CookBook.Common.Tests.csproj" />
     <Project Path="tests/CookBook.Domain.UnitTests/CookBook.Domain.UnitTests.csproj" />
     <Project Path="tests/CookBook.Presentation.MauiApp.IntegrationTests/CookBook.Presentation.MauiApp.IntegrationTests.csproj" />

@@ -2,7 +2,6 @@ using CookBook.Application.ExternalInterfaces;
 using CookBook.Application.Recipes;
 using CookBook.Application.Recipes.Models;
 using CookBook.Common.Tests;
-using CookBook.Domain.Ingredients;
 using CookBook.Domain.Recipes;
 using CookBook.Domain.Recipes.Errors;
 using CookBook.Domain.Recipes.ValueObjects;
@@ -18,7 +17,7 @@ public class AddReviewToRecipeTests
     public AddReviewToRecipeTests()
     {
         _recipeRepositoryMock = Substitute.For<IRecipeRepository>();
-        _service = new RecipeService(_recipeRepositoryMock, Substitute.For<IRepository<Ingredient>>(), Substitute.For<ICookBookDbContext>());
+        _service = new RecipeService(_recipeRepositoryMock, Substitute.For<IIngredientRepository>(), Substitute.For<ICookBookDbContext>());
     }
 
     [Fact]

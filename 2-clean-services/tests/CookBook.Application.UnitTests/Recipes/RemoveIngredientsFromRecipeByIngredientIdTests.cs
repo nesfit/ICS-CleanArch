@@ -18,7 +18,7 @@ public class RemoveIngredientsFromRecipeByIngredientIdTests
     public RemoveIngredientsFromRecipeByIngredientIdTests()
     {
         _recipeRepositoryMock = Substitute.For<IRecipeRepository>();
-        _service = new RecipeService(_recipeRepositoryMock, Substitute.For<IRepository<Ingredient>>(), Substitute.For<ICookBookDbContext>());
+        _service = new RecipeService(_recipeRepositoryMock, Substitute.For<IIngredientRepository>(), Substitute.For<ICookBookDbContext>());
     }
 
     [Fact]
