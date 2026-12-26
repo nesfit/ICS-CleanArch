@@ -45,10 +45,10 @@ try
 
     Click("File");
     Click("Ingredients");
-    Find("Create new Ingredient");
+    Find("Add ingredient");
     Save("ingredient-list");
 
-    Click("Sugar");
+    Click("Apple Juice");
     Find(editIcon);
     Save("ingredient-detail");
 
@@ -58,7 +58,7 @@ try
 
     Click("File");
     Click("Ingredients");
-    Click("Create new Ingredient");
+    Click("Add ingredient");
     Find("Save");
     Save("ingredient-create");
 
