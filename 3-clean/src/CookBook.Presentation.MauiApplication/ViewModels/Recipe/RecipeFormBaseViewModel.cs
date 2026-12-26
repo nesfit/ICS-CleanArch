@@ -67,12 +67,12 @@ public abstract partial class RecipeFormBaseViewModel(
     protected async Task LoadIngredientsAsync()
     {
         var paging = new PagingOptions { PageSize = 1000 };
-        var result = await Mediator.Send(new GetIngredientListQuery(new IngredientFilter(),  paging));
+        var result = await Mediator.Send(new GetIngredientListQuery(new IngredientFilter().ToGridifyQuery(paging)));
         if (!result.IsSuccess)
             return;
 
         Ingredients.Clear();
-        foreach (var item in result.Value.Items)
+        foreach (var item in result.Value.Data)
             Ingredients.Add(item);
     }
 

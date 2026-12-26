@@ -27,7 +27,8 @@
 ## Project-specific conventions (important)
 - Naming rules are enforced by architecture tests: `*Command`, `*Query`, `*Handler`, `*Event`, `*Controller`.
 - Repositories are injected as `IRepository<TAggregate, TId>` in handlers; prefer aggregate methods over direct mutation.
-- Query handlers currently use `ICookBookDbContext` + EF LINQ directly (read-side optimization pattern).
+- Query handlers use `ICookBookDbContext` directly with `AsNoTracking` and map to responses in SQL by AutoMapper `ProjectTo`.
+- Lists take `IGridifyQuery` and return `Paging<T>`. Fields for filtering and sorting are listed in `GridifyMapper` of each aggregate, mapping in its `MappingProfile`.
 - JSON serialization requires converter factories registered in Web API (`StronglyTypedIdJsonConverterFactory`, `ValueObjectJsonConverterFactory`).
 
 ## Workflows you will use

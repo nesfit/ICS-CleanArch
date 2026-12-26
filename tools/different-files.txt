@@ -1,6 +1,7 @@
 # Files that exist in both versions and are meant to differ, see tools/versions.cs.
 CookBook.slnx
 Directory.Packages.props
+src/CookBook.Application/CookBook.Application.csproj
 src/CookBook.Application/ExternalInterfaces/IIngredientRepository.cs
 src/CookBook.Application/ExternalInterfaces/IRecipeRepository.cs
 src/CookBook.Application/ExternalInterfaces/IRepository.cs

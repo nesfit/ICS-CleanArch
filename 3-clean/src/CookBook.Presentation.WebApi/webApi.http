@@ -68,3 +68,13 @@ Accept: application/json
 # Gets list of ingredients and second should no longer be there
 GET {{host}}:{{port}}/ingredient
 Accept: application/json
+
+
+###
+# Gets ingredients with an image, sorted by name from the end
+GET {{host}}:{{port}}/ingredient?filter=hasImage=true&orderBy=name%20desc&page=1&pageSize=5
+
+
+###
+# Gets recipes with "soup" in the name that take at most 30 minutes
+GET {{host}}:{{port}}/recipe?filter=name=*soup/i,duration%3C=00:30:00&orderBy=duration

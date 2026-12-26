@@ -33,20 +33,20 @@ public partial class IngredientListViewModel(
     
     protected override async Task LoadPageAsync()
     {
-        var result = await mediator.Send(new GetIngredientListQuery(Filter, PagingOptions));
+        var result = await mediator.Send(new GetIngredientListQuery(Filter.ToGridifyQuery(PagingOptions)));
         if (!result.IsSuccess)
         {
             return;
         }
 
         Ingredients.Clear();
-        foreach (var item in result.Value.Items)
+        foreach (var item in result.Value.Data)
         {
             Ingredients.Add(item);
         }
         
-        TotalItemsCount = result.Value.TotalItemsCount;
-        TotalPages = (int)Math.Ceiling((double)result.Value.TotalItemsCount / PagingOptions.PageSize);
+        TotalItemsCount = result.Value.Count;
+        TotalPages = (int)Math.Ceiling((double)result.Value.Count / PagingOptions.PageSize);
         UpdatePageNumbers();
     }
     

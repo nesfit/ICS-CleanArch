@@ -10,6 +10,8 @@
     </ItemGroup>
 
     <ItemGroup>
+      <PackageReference Include="AutoMapper" />
+      <PackageReference Include="Gridify.EntityFramework" />
       <PackageReference Include="Microsoft.EntityFrameworkCore" />
     </ItemGroup>
     

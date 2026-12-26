@@ -1,72 +1,24 @@
-﻿using CookBook.Application.Abstraction;
+using AutoMapper;
+using CookBook.Application.Abstraction;
 using CookBook.Application.ExternalInterfaces;
 using CookBook.Application.Ingredients.Models;
 using CookBook.Application.Shared;
 using CookBook.Domain;
 using CookBook.Domain.Ingredients;
+using Gridify;
 using Microsoft.EntityFrameworkCore;
 
 namespace CookBook.Application.Ingredients.Queries;
 
-public record GetIngredientListQuery(IngredientFilter Filter, PagingOptions PagingOptions) : IQuery<PagedResult<IngredientListResponse>>;
+public record GetIngredientListQuery(IGridifyQuery Query) : IQuery<Paging<IngredientListResponse>>;
 
-internal class GetIngredientListQueryHandler (ICookBookDbContext dbContext) : IQueryHandler<GetIngredientListQuery, PagedResult<IngredientListResponse>>
+internal class GetIngredientListQueryHandler(ICookBookDbContext dbContext, IMapper mapper)
+    : IQueryHandler<GetIngredientListQuery, Paging<IngredientListResponse>>
 {
-    public async Task<Result<PagedResult<IngredientListResponse>>> Handle(GetIngredientListQuery request, CancellationToken cancellationToken)
-    {
-        var queryable = dbContext.Ingredients.AsQueryable();
-        
-        queryable = ApplyFilter(request.Filter, queryable);
-        
-        var totalItemsCount = await queryable.CountAsync(cancellationToken);
-        
-        queryable = queryable.ApplyPaging(request.PagingOptions);
-        
-        var items = await queryable
-            .Select(i => new IngredientListResponse(i.Id, i.Name, i.ImageUrl))
-            .ToListAsync(cancellationToken);
-        
-        var result = new PagedResult<IngredientListResponse>
-        {
-            Items = items,
-            TotalItemsCount = totalItemsCount,
-            PageIndex = request.PagingOptions?.PageIndex ?? 0,
-            PageSize = request.PagingOptions?.PageSize ?? items.Count
-        };
-        
-        return Result.Success(result);
-    }
-
-    private static IQueryable<Ingredient> ApplyFilter(IngredientFilter filter, IQueryable<Ingredient> queryable)
-    {
-        if (!string.IsNullOrEmpty(filter.Name))
-        {
-            var nameFilter = $"%{filter.Name.Replace(" ", "")}%";
-            queryable = queryable.Where(i => EF.Functions.Like(i.Name.Replace(" ", ""), nameFilter));
-        }
-
-        if (filter.HasDescription is not null)
-        {
-            queryable = filter.HasDescription.Value
-                ? queryable.Where(i => i.Description != null)
-                : queryable.Where(i => i.Description == null);
-        }
-
-        if (filter.HasImage is not null)
-        {
-            queryable = filter.HasImage.Value
-                ? queryable.Where(i => i.ImageUrl != null)
-                : queryable.Where(i => i.ImageUrl == null);
-        }
-        
-        queryable = filter.SortParameter switch
-        {
-            IngredientsSortParameter.Name => filter.IsSortAscending
-                ? queryable.OrderBy(r => r.Name.ToUpper()).ThenBy(r => r.Name)
-                : queryable.OrderByDescending(r => r.Name.ToUpper()).ThenByDescending(r => r.Name),
-            
-            _ => queryable.OrderBy(r => r.Name.ToUpper()).ThenBy(r => r.Name)
-        };
-        return queryable;
-    }
+    public async Task<Result<Paging<IngredientListResponse>>> Handle(GetIngredientListQuery request, CancellationToken cancellationToken)
+        => await dbContext.Ingredients
+            .AsNoTracking()
+            // The default order, the query replaces it when it contains its own.
+            .OrderBy(i => i.Name.ToUpper()).ThenBy(i => i.Name)
+            .GridifyToAsync<Ingredient, IngredientListResponse>(mapper, request.Query, GridifyMapper.IngredientGridifyMapper, cancellationToken);
 }
