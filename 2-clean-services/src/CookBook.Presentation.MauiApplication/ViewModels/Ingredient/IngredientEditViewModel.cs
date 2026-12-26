@@ -7,17 +7,22 @@ using CookBook.Presentation.MauiApplication.Services.Interfaces;
 
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
-[QueryProperty(nameof(Id), nameof(Id))]
 public partial class IngredientEditViewModel(
     IngredientService ingredientService,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
-    : IngredientFormBaseViewModel(navigationService, messengerService)
+    : IngredientFormBaseViewModel(navigationService, messengerService), IQueryAttributable
 {
     private IngredientResponse? _ingredientResponse;
 
     public Guid Id { get; set; } = Guid.Empty;
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (query.TryGetValue(nameof(Id), out var value) && value is Guid id)
+            Id = id;
+    }
 
     protected override async Task LoadDataAsync()
     {

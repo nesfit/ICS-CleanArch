@@ -17,13 +17,12 @@ using CookBook.Presentation.MauiApplication.Extensions;
 
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
-[QueryProperty(nameof(Id), nameof(Id))]
 public partial class  RecipeDetailViewModel(
     RecipeService recipeService,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
-    : ViewModelBase(messengerService), IRecipient<RecipeEditMessage>, IRecipient<RecipeIngredientAddMessage>,
+    : ViewModelBase(messengerService), IQueryAttributable, IRecipient<RecipeEditMessage>, IRecipient<RecipeIngredientAddMessage>,
         IRecipient<RecipeIngredientDeleteMessage>
 {
     private readonly RecipeReviewListModel.Validator _reviewValidator = new();
@@ -42,6 +41,12 @@ public partial class  RecipeDetailViewModel(
     
     [ObservableProperty]
     public partial RecipeReviewListModel ReviewNew { get; set; } = RecipeReviewListModel.Empty;
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (query.TryGetValue(nameof(Id), out var value) && value is Guid id)
+            Id = id;
+    }
 
     protected override async Task LoadDataAsync()
     {

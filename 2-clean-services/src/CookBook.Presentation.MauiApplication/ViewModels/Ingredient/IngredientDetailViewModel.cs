@@ -14,14 +14,13 @@ using CookBook.Presentation.MauiApplication.Services.Interfaces;
 
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
-[QueryProperty(nameof(Id), nameof(Id))]
 public partial class IngredientDetailViewModel(
     RecipeService recipeService,
     IngredientService ingredientService,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
-    : ViewModelBase(messengerService), IRecipient<IngredientEditMessage>
+    : ViewModelBase(messengerService), IQueryAttributable, IRecipient<IngredientEditMessage>
 {
     [ObservableProperty]
     public partial Guid Id { get; set; }
@@ -31,6 +30,12 @@ public partial class IngredientDetailViewModel(
     
     [ObservableProperty]
     public partial ObservableCollection<RecipeListResponse> RecipesUsingIngredient { get; set; } = [];
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (query.TryGetValue(nameof(Id), out var value) && value is Guid id)
+            Id = id;
+    }
 
     protected override async Task LoadDataAsync()
     {

@@ -10,17 +10,22 @@ using MediatR;
 
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
-[QueryProperty(nameof(Id), nameof(Id))]
 public partial class IngredientEditViewModel(
     IMediator mediator,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
-    : IngredientFormBaseViewModel(mediator, navigationService, messengerService)
+    : IngredientFormBaseViewModel(mediator, navigationService, messengerService), IQueryAttributable
 {
     private IngredientResponse? _ingredientResponse;
 
     public IngredientId Id { get; set; } = new(Guid.Empty);
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (query.TryGetValue(nameof(Id), out var value) && value is IngredientId id)
+            Id = id;
+    }
 
     protected override async Task LoadDataAsync()
     {
