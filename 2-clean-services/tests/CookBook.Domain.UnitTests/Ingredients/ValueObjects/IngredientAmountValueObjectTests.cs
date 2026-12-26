@@ -22,7 +22,7 @@ public class IngredientAmountValueObjectTests
 
         Assert.True(a1.IsSuccess);
         Assert.True(a2.IsSuccess);
-        Assert.Equal(a1.Value.Value, a2.Value.Value);
+        Assert.Equal(a1.Value, a2.Value);
     }
     
     //invalid ones:

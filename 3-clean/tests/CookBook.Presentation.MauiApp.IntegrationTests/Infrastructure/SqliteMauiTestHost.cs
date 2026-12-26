@@ -11,7 +11,7 @@ using CookBook.Presentation.MauiApplication.Services.Interfaces;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Moq;
+using NSubstitute;
 
 namespace CookBook.Presentation.MauiApp.IntegrationTests.Infrastructure;
 
@@ -55,7 +55,7 @@ public sealed class SqliteMauiTestHost : IAsyncDisposable
         services.AddScoped<IMessengerService, TestMessengerService>();
         services.AddScoped<IAlertService, TestAlertService>();
 
-        var dispatcher = new Mock<IDispatcher>().Object;
+        var dispatcher = Substitute.For<IDispatcher>();
         DispatcherProvider.SetCurrent(new TestDispatcherProvider(dispatcher));
 
         return new SqliteMauiTestHost(connection, services.BuildServiceProvider());

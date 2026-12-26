@@ -21,7 +21,7 @@ public class RecipeNameValueObjectTests
 
         Assert.True(n1.IsSuccess);
         Assert.True(n2.IsSuccess);
-        Assert.Equal(n1.Value.Value, n2.Value.Value);
+        Assert.Equal(n1.Value, n2.Value);
     }
     
     //invalid ones:
