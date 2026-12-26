@@ -3,6 +3,7 @@ using CookBook.Application.Ingredients.Commands;
 using CookBook.Application.Ingredients.Models;
 using CookBook.Application.Ingredients.Queries;
 using CookBook.Domain.Ingredients.ValueObjects;
+using CookBook.Presentation.MauiApplication.Extensions;
 using CookBook.Presentation.MauiApplication.Messages;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 using MediatR;
@@ -13,7 +14,8 @@ namespace CookBook.Presentation.MauiApplication.ViewModels;
 public partial class IngredientEditViewModel(
     IMediator mediator,
     INavigationService navigationService,
-    IMessengerService messengerService)
+    IMessengerService messengerService,
+    IAlertService alertService)
     : IngredientFormBaseViewModel(mediator, navigationService, messengerService)
 {
     private IngredientResponse? _ingredientResponse;
@@ -60,7 +62,12 @@ public partial class IngredientEditViewModel(
             Ingredient.Description,
             imageUrl);
 
-        await Mediator.Send(new UpdateIngredientCommand(request));
+        var result = await Mediator.Send(new UpdateIngredientCommand(request));
+        if (result.IsFailure)
+        {
+            await alertService.DisplayErrorAsync(result.Error);
+            return;
+        }
 
         MessengerService.Send(new IngredientEditMessage { IngredientId = Id });
 

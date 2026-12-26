@@ -3,6 +3,7 @@ using CookBook.Application.Ingredients;
 using CookBook.Application.Recipes;
 using CookBook.Application.Recipes.Models;
 using CookBook.Domain.Recipes.ValueObjects;
+using CookBook.Presentation.MauiApplication.Extensions;
 using CookBook.Presentation.MauiApplication.Messages;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 
@@ -13,7 +14,8 @@ public partial class RecipeEditViewModel(
     RecipeService recipeService,
     IngredientService ingredientService,
     INavigationService navigationService,
-    IMessengerService messengerService)
+    IMessengerService messengerService,
+    IAlertService alertService)
     : RecipeFormBaseViewModel(ingredientService, navigationService, messengerService)
 {
     private RecipeResponse? _recipeResponse;
@@ -164,8 +166,11 @@ public partial class RecipeEditViewModel(
             Recipe.RecipeType,
             ingredients);
         var updateResult = await recipeService.UpdateAsync(request);
-        if (!updateResult.IsSuccess)
+        if (updateResult.IsFailure)
+        {
+            await alertService.DisplayErrorAsync(updateResult.Error);
             return;
+        }
 
         _pendingAddedIngredients.Clear();
         _pendingUpdatedIngredients.Clear();
