@@ -3,6 +3,7 @@ using CookBook.Presentation.MauiApplication.Services;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 using CookBook.Presentation.MauiApplication.Shells;
 using CookBook.Presentation.MauiApplication.ViewModels;
+using MediatR;
 
 namespace CookBook.Presentation.MauiApplication;
 
@@ -18,7 +19,9 @@ public static class Installer
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IAlertService, AlertService>();
         services.AddSingleton<ILocalizationService, LocalizationService>();
-        
+
+        services.AddSingleton<ISender, ScopedSender>();
+
         services.AddTransient<IngredientDetailViewModel>();
         services.AddTransient<IngredientListViewModel>();
         services.AddTransient<IngredientCreateViewModel>();

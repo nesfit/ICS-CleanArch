@@ -14,6 +14,7 @@ using CookBook.Domain.Recipes.ValueObjects;
 using CookBook.Domain.Shared.ValueObjects;
 using CookBook.Presentation.MauiApplication.Messages;
 using CookBook.Presentation.MauiApplication.Extensions;
+using CookBook.Presentation.MauiApplication.Services;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 using CookBook.Presentation.MauiApplication.Validations;
 using FluentValidation;
@@ -22,7 +23,7 @@ using FluentValidation.Results;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public abstract partial class RecipeFormBaseViewModel(
-    IngredientService ingredientService,
+    ServiceRunner<IngredientService> ingredientService,
     INavigationService navigationService,
     IMessengerService messengerService)
     : ViewModelBase(messengerService),
@@ -64,7 +65,7 @@ public abstract partial class RecipeFormBaseViewModel(
     protected async Task LoadIngredientsAsync()
     {
         var paging = new PagingOptions { PageSize = 1000 };
-        var result = await ingredientService.GetListAsync(new IngredientFilter(),  paging);
+        var result = await ingredientService.RunAsync(service => service.GetListAsync(new IngredientFilter(),  paging));
         if (!result.IsSuccess)
             return;
 

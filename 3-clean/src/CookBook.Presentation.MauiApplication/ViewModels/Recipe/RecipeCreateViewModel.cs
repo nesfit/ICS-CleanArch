@@ -11,11 +11,11 @@ using MediatR;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public partial class RecipeCreateViewModel(
-    IMediator mediator,
+    ISender sender,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
-    : RecipeFormBaseViewModel(mediator, navigationService, messengerService)
+    : RecipeFormBaseViewModel(sender, navigationService, messengerService)
 {
     protected override async Task LoadDataAsync()
     {
@@ -74,7 +74,7 @@ public partial class RecipeCreateViewModel(
             Recipe.RecipeType,
             ingredients);
 
-        var result = await Mediator.Send(new CreateRecipeCommand(request));
+        var result = await Sender.Send(new CreateRecipeCommand(request));
         if (result.IsFailure)
         {
             await alertService.DisplayErrorAsync(result.Error);

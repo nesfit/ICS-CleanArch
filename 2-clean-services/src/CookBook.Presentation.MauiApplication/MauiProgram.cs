@@ -46,11 +46,12 @@ public static class MauiProgram
         var app = builder.Build();
         RegisterRouting(app.Services.GetRequiredService<INavigationService>());
         
-        MigrateDb(app.Services.GetRequiredService<IDbMigrator>());
+        using var scope = app.Services.CreateScope();
+        MigrateDb(scope.ServiceProvider.GetRequiredService<IDbMigrator>());
 
         if (options.SeedDemoData)
         {
-            SeedDb(app.Services.GetRequiredService<IDbSeeder>());
+            SeedDb(scope.ServiceProvider.GetRequiredService<IDbSeeder>());
         }
         
         return app;

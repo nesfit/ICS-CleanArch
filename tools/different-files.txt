@@ -37,6 +37,7 @@ src/CookBook.Infrastructure/Repositories/EfIngredientRepository.cs
 src/CookBook.Infrastructure/Repositories/EfRecipeRepository.cs
 src/CookBook.Infrastructure/Repositories/EfRepository.cs
 src/CookBook.Presentation.MauiApplication/CookBook.Presentation.MauiApplication.csproj
+src/CookBook.Presentation.MauiApplication/Installer.cs
 src/CookBook.Presentation.MauiApplication/Messages/IngredientEditMessage.cs
 src/CookBook.Presentation.MauiApplication/Messages/RecipeEditMessage.cs
 src/CookBook.Presentation.MauiApplication/ViewModels/Ingredient/IngredientCreateViewModel.cs

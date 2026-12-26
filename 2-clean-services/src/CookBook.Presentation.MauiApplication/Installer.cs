@@ -18,7 +18,9 @@ public static class Installer
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IAlertService, AlertService>();
         services.AddSingleton<ILocalizationService, LocalizationService>();
-        
+
+        services.AddSingleton(typeof(ServiceRunner<>));
+
         services.AddTransient<IngredientDetailViewModel>();
         services.AddTransient<IngredientListViewModel>();
         services.AddTransient<IngredientCreateViewModel>();

@@ -21,7 +21,7 @@ using CookBook.Presentation.MauiApplication.Extensions;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public partial class  RecipeDetailViewModel(
-    IMediator mediator,
+    ISender sender,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
@@ -55,7 +55,7 @@ public partial class  RecipeDetailViewModel(
     {
         await base.LoadDataAsync();
 
-        var result = (await mediator.Send(new GetRecipeDetailQuery(Id)));
+        var result = (await sender.Send(new GetRecipeDetailQuery(Id)));
         if (result.IsSuccess)
         {
             Recipe = result.Value;
@@ -69,7 +69,7 @@ public partial class  RecipeDetailViewModel(
     {
         if (Recipe is not null)
         {
-            var result = (await mediator.Send(new DeleteRecipeCommand(Id)));
+            var result = (await sender.Send(new DeleteRecipeCommand(Id)));
             if (result.IsFailure)
             {
                 await alertService.DisplayErrorAsync(result.Error);
@@ -108,7 +108,7 @@ public partial class  RecipeDetailViewModel(
             return;
 
         var request = new AddRecipeReviewRequest(ReviewNew.Mark, ReviewNew.Description);
-        var result = await mediator.Send(new AddReviewToRecipeCommand(Id, request));
+        var result = await sender.Send(new AddReviewToRecipeCommand(Id, request));
         if (result.IsFailure)
         {
             await alertService.DisplayErrorAsync(result.Error);
@@ -128,7 +128,7 @@ public partial class  RecipeDetailViewModel(
         if (Recipe is null)
             return;
 
-        var result = await mediator.Send(new RemoveReviewFromRecipeCommand(Id, review.Id));
+        var result = await sender.Send(new RemoveReviewFromRecipeCommand(Id, review.Id));
         if (result.IsFailure)
         {
             await alertService.DisplayErrorAsync(result.Error);

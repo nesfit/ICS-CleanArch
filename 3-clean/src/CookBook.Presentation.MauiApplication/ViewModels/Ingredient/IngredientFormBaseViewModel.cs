@@ -14,12 +14,12 @@ using MediatR;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public abstract partial class IngredientFormBaseViewModel(
-    IMediator mediator,
+    ISender sender,
     INavigationService navigationService,
     IMessengerService messengerService)
     : ViewModelBase(messengerService)
 {
-    protected readonly IMediator Mediator = mediator;
+    protected readonly ISender Sender = sender;
     protected readonly INavigationService NavigationService = navigationService;
 
     private readonly IngredientFormModel.Validator _ingredientValidator = new();

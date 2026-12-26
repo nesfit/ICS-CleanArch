@@ -3,12 +3,13 @@ using CookBook.Application.Ingredients;
 using CookBook.Application.Ingredients.Models;
 using CookBook.Presentation.MauiApplication.Extensions;
 using CookBook.Presentation.MauiApplication.Messages;
+using CookBook.Presentation.MauiApplication.Services;
 using CookBook.Presentation.MauiApplication.Services.Interfaces;
 
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public partial class IngredientCreateViewModel(
-    IngredientService ingredientService,
+    ServiceRunner<IngredientService> ingredientService,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
@@ -27,7 +28,7 @@ public partial class IngredientCreateViewModel(
             Ingredient.Description,
             imageUrl);
 
-        var result = await ingredientService.CreateAsync(request);
+        var result = await ingredientService.RunAsync(service => service.CreateAsync(request));
         if (result.IsFailure)
         {
             await alertService.DisplayErrorAsync(result.Error);

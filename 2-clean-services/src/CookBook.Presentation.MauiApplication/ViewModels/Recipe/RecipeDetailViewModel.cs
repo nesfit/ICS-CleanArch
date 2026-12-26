@@ -18,7 +18,7 @@ using CookBook.Presentation.MauiApplication.Extensions;
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
 public partial class  RecipeDetailViewModel(
-    RecipeService recipeService,
+    ServiceRunner<RecipeService> recipeService,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
@@ -52,7 +52,7 @@ public partial class  RecipeDetailViewModel(
     {
         await base.LoadDataAsync();
 
-        var result = await recipeService.GetDetailAsync(Id);
+        var result = await recipeService.RunAsync(service => service.GetDetailAsync(Id));
         if (result.IsSuccess)
         {
             Recipe = result.Value;
@@ -66,7 +66,7 @@ public partial class  RecipeDetailViewModel(
     {
         if (Recipe is not null)
         {
-            var result = await recipeService.DeleteAsync(Id);
+            var result = await recipeService.RunAsync(service => service.DeleteAsync(Id));
             if (result.IsFailure)
             {
                 await alertService.DisplayErrorAsync(result.Error);
@@ -105,7 +105,7 @@ public partial class  RecipeDetailViewModel(
             return;
 
         var request = new AddRecipeReviewRequest(ReviewNew.Mark, ReviewNew.Description);
-        var result = await recipeService.AddReviewAsync(Id, request);
+        var result = await recipeService.RunAsync(service => service.AddReviewAsync(Id, request));
         if (result.IsFailure)
         {
             await alertService.DisplayErrorAsync(result.Error);
@@ -125,7 +125,7 @@ public partial class  RecipeDetailViewModel(
         if (Recipe is null)
             return;
 
-        var result = await recipeService.RemoveReviewAsync(Id, review.Id);
+        var result = await recipeService.RunAsync(service => service.RemoveReviewAsync(Id, review.Id));
         if (result.IsFailure)
         {
             await alertService.DisplayErrorAsync(result.Error);
