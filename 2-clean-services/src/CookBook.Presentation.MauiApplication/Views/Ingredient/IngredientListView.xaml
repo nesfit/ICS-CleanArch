@@ -43,42 +43,46 @@
         <FlexLayout Wrap="Wrap"
                     Direction="Row"
                     JustifyContent="Start"
+                    AlignItems="Start"
+                    AlignContent="Start"
                     BindableLayout.ItemsSource="{Binding Ingredients}">
 
             <BindableLayout.ItemTemplate>
                 <DataTemplate x:DataType="models:IngredientListResponse">
-                    <Border HeightRequest="200"
-                            WidthRequest="200"
-                            Margin="5"
-                            Style="{StaticResource ImageBorderStyle}">
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer
-                                Command="{Binding Source={x:Reference IngredientListViewRoot}, Path=BindingContext.GoToDetailCommand}"
-                                CommandParameter="{Binding Id}" />
-                        </Border.GestureRecognizers>
+                    <!-- FlexLayout does not count Margin into its height, so the space is Padding of a wrapper. -->
+                    <ContentView Padding="5">
+                        <Border HeightRequest="200"
+                                WidthRequest="200"
+                                Style="{StaticResource ImageBorderStyle}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={x:Reference IngredientListViewRoot}, Path=BindingContext.GoToDetailCommand}"
+                                    CommandParameter="{Binding Id}" />
+                            </Border.GestureRecognizers>
 
-                        <Grid RowDefinitions="*, *">
-                            <Image Grid.Row="0"
-                                   Grid.RowSpan="2"
-                                   Aspect="AspectFill"
-                                   HeightRequest="200"
-                                   Source="{Binding ImageUrl.Value, TargetNullValue='ingredient_placeholder.jpg'}"
-                                   WidthRequest="200" />
+                            <Grid RowDefinitions="*, *">
+                                <Image Grid.Row="0"
+                                       Grid.RowSpan="2"
+                                       Aspect="AspectFill"
+                                       HeightRequest="200"
+                                       Source="{Binding ImageUrl.Value, TargetNullValue='ingredient_placeholder.jpg'}"
+                                       WidthRequest="200" />
 
-                            <BoxView Grid.Row="0"
-                                     Grid.RowSpan="2"
-                                     Opacity="0.25"
-                                     Color="Black" />
+                                <BoxView Grid.Row="0"
+                                         Grid.RowSpan="2"
+                                         Opacity="0.25"
+                                         Color="Black" />
 
-                            <Label Grid.Row="1"
-                                   Margin="22,12"
-                                   FontSize="20"
-                                   LineBreakMode="WordWrap"
-                                   Text="{Binding Name}"
-                                   TextColor="White"
-                                   VerticalOptions="End" />
-                        </Grid>
-                    </Border>
+                                <Label Grid.Row="1"
+                                       Margin="22,12"
+                                       FontSize="20"
+                                       LineBreakMode="WordWrap"
+                                       Text="{Binding Name}"
+                                       TextColor="White"
+                                       VerticalOptions="End" />
+                            </Grid>
+                        </Border>
+                    </ContentView>
                 </DataTemplate>
             </BindableLayout.ItemTemplate>
         </FlexLayout>

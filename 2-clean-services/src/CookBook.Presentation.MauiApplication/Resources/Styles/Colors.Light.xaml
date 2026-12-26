@@ -29,10 +29,6 @@
     <Color x:Key="FormFrameBackgroundColor">#FFFFFF</Color>
     <Color x:Key="FormFrameBorderColor">#E4E4E4</Color>
 
-    <Color x:Key="FormEntryTextColor">#000000</Color>
-    <Color x:Key="FormEntryBackgroundColor">#FFFFFF</Color>
-    <Color x:Key="FormEntryBorderColor">#E4E4E4</Color>
-
     <Color x:Key="ErrorColor">#FF0000</Color>
     <Color x:Key="SuccessColor">#00AE4B</Color>
 

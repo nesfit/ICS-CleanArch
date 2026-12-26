@@ -100,9 +100,7 @@
                        TextColor="{StaticResource PrimaryLabelTextColor}" />
 
                 <Editor Text="{Binding Source={x:Reference Root}, Path=Ingredient.Description}"
-                        AutoSize="TextChanges"
-                        TextColor="{StaticResource FormEntryTextColor}"
-                        BackgroundColor="{StaticResource FormEntryBackgroundColor}" />
+                        AutoSize="TextChanges" />
 
             </VerticalStackLayout>
         </Grid>
