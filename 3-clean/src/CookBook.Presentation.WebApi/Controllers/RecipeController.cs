@@ -1,10 +1,9 @@
-using CookBook.Application.Recipes;
 using CookBook.Application.Recipes.Commands;
 using CookBook.Application.Recipes.Models;
 using CookBook.Application.Recipes.Queries;
-using CookBook.Application.Shared;
 using CookBook.Domain.Ingredients.ValueObjects;
 using CookBook.Domain.Recipes.ValueObjects;
+using Gridify;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -34,11 +33,10 @@ public class RecipeController : ControllerBase
     }
 
     [HttpGet(Name = "GetRecipeList")]
-    public async Task<ActionResult<PagedResult<RecipeListResponse>>> GetList(
-        [FromQuery] RecipeFilter filter,
-        [FromQuery] PagingOptions paging)
+    public async Task<ActionResult<Paging<RecipeListResponse>>> GetList(
+        [FromQuery] GridifyQuery query)
     {
-        var result = await _mediator.Send(new GetRecipeListQuery(filter, paging));
+        var result = await _mediator.Send(new GetRecipeListQuery(query));
         if (result.IsSuccess)
         {
             return Ok(result.Value);

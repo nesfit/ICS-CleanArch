@@ -1,7 +1,7 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
 using CookBook.Application.Ingredients.Models;
-using CookBook.Application.Shared;
+using Gridify;
 using CookBook.Domain.Ingredients.ValueObjects;
 using CookBook.Domain.Shared.ValueObjects;
 
@@ -37,9 +37,9 @@ public class IngredientControllerTests : WebApiTestsBase
         var response = await Client.GetAsync("/ingredient");
         response.EnsureSuccessStatusCode();
         
-        var ingredients = await response.Content.ReadFromJsonAsync<PagedResult<IngredientListResponse>>(Options);
+        var ingredients = await response.Content.ReadFromJsonAsync<Paging<IngredientListResponse>>(Options);
         Assert.NotNull(ingredients);
-        Assert.NotEmpty(ingredients.Items);
+        Assert.NotEmpty(ingredients.Data);
     }
 
     [Fact]
@@ -48,12 +48,10 @@ public class IngredientControllerTests : WebApiTestsBase
         var response = await Client.GetAsync("/ingredient");
         response.EnsureSuccessStatusCode();
 
-        var ingredients = await response.Content.ReadFromJsonAsync<PagedResult<IngredientListResponse>>(Options);
+        var ingredients = await response.Content.ReadFromJsonAsync<Paging<IngredientListResponse>>(Options);
 
         Assert.NotNull(ingredients);
-        Assert.Equal(0, ingredients.PageIndex);
-        Assert.Equal(10, ingredients.PageSize);
-        Assert.Equal(10, ingredients.Items.Count());
+        Assert.Equal(10, ingredients.Data.Count());
     }
     
     [Fact]
@@ -62,12 +60,10 @@ public class IngredientControllerTests : WebApiTestsBase
         var response = await Client.GetAsync("/ingredient?PageSize=0");
         response.EnsureSuccessStatusCode();
 
-        var ingredients = await response.Content.ReadFromJsonAsync<PagedResult<IngredientListResponse>>(Options);
+        var ingredients = await response.Content.ReadFromJsonAsync<Paging<IngredientListResponse>>(Options);
 
         Assert.NotNull(ingredients);
-        Assert.Equal(0, ingredients.PageIndex);
-        Assert.Equal(10, ingredients.PageSize);
-        Assert.Equal(10, ingredients.Items.Count());
+        Assert.Equal(10, ingredients.Data.Count());
     }
 
     [Theory]
@@ -79,12 +75,10 @@ public class IngredientControllerTests : WebApiTestsBase
         var response = await Client.GetAsync($"/ingredient?PageSize={pageSize}");
         response.EnsureSuccessStatusCode();
 
-        var ingredients = await response.Content.ReadFromJsonAsync<PagedResult<IngredientListResponse>>(Options);
+        var ingredients = await response.Content.ReadFromJsonAsync<Paging<IngredientListResponse>>(Options);
 
         Assert.NotNull(ingredients);
-        Assert.Equal(0, ingredients.PageIndex);
-        Assert.Equal(pageSize, ingredients.PageSize);
-        Assert.Equal(pageSize, ingredients.Items.Count());
+        Assert.Equal(pageSize, ingredients.Data.Count());
     }
     
     [Fact]

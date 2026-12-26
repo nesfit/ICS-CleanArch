@@ -1,3 +1,5 @@
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using CookBook.Application.Abstraction;
 using CookBook.Application.ExternalInterfaces;
 using CookBook.Application.Recipes.Models;
@@ -10,40 +12,16 @@ namespace CookBook.Application.Recipes.Queries;
 
 public record GetRecipeDetailQuery(RecipeId Id) : IQuery<RecipeResponse>;
 
-internal class GetRecipeDetailQueryHandler(ICookBookDbContext dbContext, IRecipeRepository recipeRepository) : IQueryHandler<GetRecipeDetailQuery, RecipeResponse>
+internal class GetRecipeDetailQueryHandler(ICookBookDbContext dbContext, IMapper mapper, IRecipeRepository recipeRepository) : IQueryHandler<GetRecipeDetailQuery, RecipeResponse>
 {
     public async Task<Result<RecipeResponse>> Handle(GetRecipeDetailQuery request, CancellationToken cancellationToken)
     {
         var recipe = await dbContext
             .Recipes
+            .AsNoTracking()
             .Where(r => r.Id == request.Id)
-            .Include(r => r.Ingredients)
-            .ThenInclude(i => i.Ingredient)
-            .Include(r => r.Reviews)
-            .Select(recipe => new RecipeResponse(
-                recipe.Id,
-                recipe.Name,
-                recipe.Description,
-                recipe.ImageUrl,
-                recipe.Duration,
-                recipe.Type,
-                recipe.Ingredients.Select(ir => new RecipeIngredientResponse(
-                    ir.Id,
-                    ir.IngredientId,
-                    ir.Amount,
-                    ir.Unit,
-                    ir.Ingredient.Name,
-                    ir.Ingredient.ImageUrl
-                )).ToList(),
-                recipe.Reviews
-                .OrderByDescending(review => review.CreatedAt)
-                .Select(review => new RecipeReviewResponse(
-                    review.Id,
-                    review.Mark,
-                    review.Description
-                )).ToList(),
-                recipe.AverageMark))
-                .FirstOrDefaultAsync(cancellationToken);
+            .ProjectTo<RecipeResponse>(mapper.ConfigurationProvider)
+            .FirstOrDefaultAsync(cancellationToken);
 
         return recipe == null
             ? Result.Failure<RecipeResponse>(RecipeErrors.RecipeNotFoundError(request.Id))
@@ -56,7 +34,7 @@ internal class GetRecipeDetailQueryHandler(ICookBookDbContext dbContext, IRecipe
     ///
     /// Method above breaks this rule!
     /// It directly depends on `ICookBookDbContext` which is an EF Core abstraction, and it uses EF Core specific
-    /// features like `Include`, `ThenInclude` and `FirstOrDefaultAsync`.
+    /// features like `AsNoTracking` and `FirstOrDefaultAsync`.
     ///
     /// Solution is to add all `Get` methods (such as `GetRecipeWithIngredientsByIdAsync`) into repositories and use 
     ///  only `IRepository` or `ISomethingRepository` in application layer.

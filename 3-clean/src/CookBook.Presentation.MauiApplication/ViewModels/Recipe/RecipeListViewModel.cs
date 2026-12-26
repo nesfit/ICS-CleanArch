@@ -101,20 +101,20 @@ public partial class RecipeListViewModel(
 
     protected override async Task LoadPageAsync()
     {
-        var result = (await mediator.Send(new GetRecipeListQuery(Filter, PagingOptions)));
+        var result = (await mediator.Send(new GetRecipeListQuery(Filter.ToGridifyQuery(PagingOptions))));
         if (result.IsFailure)
         {
             return;
         }
 
         Recipes.Clear();
-        foreach (var item in result.Value.Items)
+        foreach (var item in result.Value.Data)
         {
             Recipes.Add(item);
         }
 
-        TotalItemsCount = result.Value.TotalItemsCount;
-        TotalPages = (int)Math.Ceiling((double)result.Value.TotalItemsCount / PagingOptions.PageSize);
+        TotalItemsCount = result.Value.Count;
+        TotalPages = (int)Math.Ceiling((double)result.Value.Count / PagingOptions.PageSize);
         UpdatePageNumbers();
     }
     

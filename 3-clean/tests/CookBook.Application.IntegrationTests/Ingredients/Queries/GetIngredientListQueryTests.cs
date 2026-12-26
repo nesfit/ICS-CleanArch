@@ -13,17 +13,15 @@ public class GetIngredientListQueryTests : BaseIntegrationTest
         // Arrange
         var filter = new IngredientFilter();
         var paging = new PagingOptions();
-        var query = new GetIngredientListQuery(filter, paging);
+        var query = new GetIngredientListQuery(filter.ToGridifyQuery(paging));
 
         // Act
         var result = await Mediator.Send(query);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(10, result.Value.Items.Count());
-        Assert.Equal(Ingredients.All.Count, result.Value.TotalItemsCount);
-        Assert.Equal(0, result.Value.PageIndex);
-        Assert.Equal(10, result.Value.PageSize);
+        Assert.Equal(10, result.Value.Data.Count());
+        Assert.Equal(Ingredients.All.Count, result.Value.Count);
     }
 
     [Fact]
@@ -32,17 +30,15 @@ public class GetIngredientListQueryTests : BaseIntegrationTest
         // Arrange
         var filter = new IngredientFilter();
         var paging = new PagingOptions { PageIndex = 1 };
-        var query = new GetIngredientListQuery(filter, paging);
+        var query = new GetIngredientListQuery(filter.ToGridifyQuery(paging));
 
         // Act
         var result = await Mediator.Send(query);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(Ingredients.All.Count - paging.PageSize, result.Value.Items.Count());
-        Assert.Equal(Ingredients.All.Count, result.Value.TotalItemsCount);
-        Assert.Equal(1, result.Value.PageIndex);
-        Assert.Equal(10, result.Value.PageSize);
+        Assert.Equal(Ingredients.All.Count - paging.PageSize, result.Value.Data.Count());
+        Assert.Equal(Ingredients.All.Count, result.Value.Count);
     }
     
     [Fact]
@@ -51,14 +47,14 @@ public class GetIngredientListQueryTests : BaseIntegrationTest
         // Arrange
         var filter = new IngredientFilter();
         var paging = new PagingOptions { PageSize = int.MaxValue };
-        var query = new GetIngredientListQuery(filter, paging);
+        var query = new GetIngredientListQuery(filter.ToGridifyQuery(paging));
 
         // Act
         var result = await Mediator.Send(query);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(Ingredients.All.Count, result.Value.Items.Count());
+        Assert.Equal(Ingredients.All.Count, result.Value.Data.Count());
     }
     
     [Fact]
@@ -67,14 +63,14 @@ public class GetIngredientListQueryTests : BaseIntegrationTest
         // Arrange
         var filter = new IngredientFilter();
         var paging = new PagingOptions { PageSize = 2 };
-        var query = new GetIngredientListQuery(filter, paging);
+        var query = new GetIngredientListQuery(filter.ToGridifyQuery(paging));
 
         // Act
         var result = await Mediator.Send(query);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(2, result.Value.Items.Count());
+        Assert.Equal(2, result.Value.Data.Count());
     }
     
     [Fact]
@@ -83,14 +79,14 @@ public class GetIngredientListQueryTests : BaseIntegrationTest
         // Arrange
         var filter = new IngredientFilter {Name = "LEMON"};
         var paging = new PagingOptions { PageSize = int.MaxValue };
-        var query = new GetIngredientListQuery(filter, paging);
+        var query = new GetIngredientListQuery(filter.ToGridifyQuery(paging));
 
         // Act
         var result = await Mediator.Send(query);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Single(result.Value.Items);
+        Assert.Single(result.Value.Data);
     }
     
     [Fact]
@@ -99,14 +95,14 @@ public class GetIngredientListQueryTests : BaseIntegrationTest
         // Arrange
         var filter = new IngredientFilter {Name = "UnusedIngredient"};
         var paging = new PagingOptions { PageSize = int.MaxValue };
-        var query = new GetIngredientListQuery(filter, paging);
+        var query = new GetIngredientListQuery(filter.ToGridifyQuery(paging));
 
         // Act
         var result = await Mediator.Send(query);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Single(result.Value.Items);
+        Assert.Single(result.Value.Data);
     }
     
     [Fact]
@@ -115,14 +111,14 @@ public class GetIngredientListQueryTests : BaseIntegrationTest
         // Arrange
         var filter = new IngredientFilter {Name = "Chocolate"};
         var paging = new PagingOptions { PageSize = int.MaxValue };
-        var query = new GetIngredientListQuery(filter, paging);
+        var query = new GetIngredientListQuery(filter.ToGridifyQuery(paging));
 
         // Act
         var result = await Mediator.Send(query);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Empty(result.Value.Items);
+        Assert.Empty(result.Value.Data);
     }
     
     [Fact]
@@ -131,14 +127,14 @@ public class GetIngredientListQueryTests : BaseIntegrationTest
         // Arrange
         var filter = new IngredientFilter {HasDescription = true};
         var paging = new PagingOptions { PageSize = int.MaxValue };
-        var query = new GetIngredientListQuery(filter, paging);
+        var query = new GetIngredientListQuery(filter.ToGridifyQuery(paging));
 
         // Act
         var result = await Mediator.Send(query);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(Ingredients.All.Count(i => i.Description is not null), result.Value.Items.Count());
+        Assert.Equal(Ingredients.All.Count(i => i.Description is not null), result.Value.Data.Count());
     }
     
     [Fact]
@@ -147,14 +143,14 @@ public class GetIngredientListQueryTests : BaseIntegrationTest
         // Arrange
         var filter = new IngredientFilter {HasDescription = false};
         var paging = new PagingOptions { PageSize = int.MaxValue };
-        var query = new GetIngredientListQuery(filter, paging);
+        var query = new GetIngredientListQuery(filter.ToGridifyQuery(paging));
 
         // Act
         var result = await Mediator.Send(query);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(Ingredients.All.Count(i => i.Description is null), result.Value.Items.Count());
+        Assert.Equal(Ingredients.All.Count(i => i.Description is null), result.Value.Data.Count());
     }
     
     [Fact]
@@ -163,14 +159,14 @@ public class GetIngredientListQueryTests : BaseIntegrationTest
         // Arrange
         var filter = new IngredientFilter {HasImage = true};
         var paging = new PagingOptions { PageSize = int.MaxValue };
-        var query = new GetIngredientListQuery(filter, paging);
+        var query = new GetIngredientListQuery(filter.ToGridifyQuery(paging));
 
         // Act
         var result = await Mediator.Send(query);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(Ingredients.All.Count(i => i.ImageUrl is not null), result.Value.Items.Count());
+        Assert.Equal(Ingredients.All.Count(i => i.ImageUrl is not null), result.Value.Data.Count());
     }
     
     [Fact]
@@ -179,13 +175,13 @@ public class GetIngredientListQueryTests : BaseIntegrationTest
         // Arrange
         var filter = new IngredientFilter {HasImage = false};
         var paging = new PagingOptions { PageSize = int.MaxValue };
-        var query = new GetIngredientListQuery(filter, paging);
+        var query = new GetIngredientListQuery(filter.ToGridifyQuery(paging));
 
         // Act
         var result = await Mediator.Send(query);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(Ingredients.All.Count(i => i.ImageUrl is null), result.Value.Items.Count());
+        Assert.Equal(Ingredients.All.Count(i => i.ImageUrl is null), result.Value.Data.Count());
     }
 }

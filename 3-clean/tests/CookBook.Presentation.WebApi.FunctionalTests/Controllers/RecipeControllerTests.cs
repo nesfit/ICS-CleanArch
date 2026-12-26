@@ -1,8 +1,7 @@
-﻿using System.Globalization;
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using CookBook.Application.Recipes.Models;
-using CookBook.Application.Shared;
+using Gridify;
 using CookBook.Domain.Recipes.Enums;
 using CookBook.Domain.Recipes.ValueObjects;
 using CookBook.Domain.Shared.ValueObjects;
@@ -39,9 +38,9 @@ public class RecipeControllerTests : WebApiTestsBase
         var response = await Client.GetAsync("/recipe");
         response.EnsureSuccessStatusCode();
         
-        var recipes = await response.Content.ReadFromJsonAsync<PagedResult<RecipeListResponse>>(Options);
+        var recipes = await response.Content.ReadFromJsonAsync<Paging<RecipeListResponse>>(Options);
         Assert.NotNull(recipes);
-        Assert.NotEmpty(recipes.Items);
+        Assert.NotEmpty(recipes.Data);
     }
 
     [Fact]
@@ -50,12 +49,10 @@ public class RecipeControllerTests : WebApiTestsBase
         var response = await Client.GetAsync($"/recipe");
         response.EnsureSuccessStatusCode();
 
-        var recipes = await response.Content.ReadFromJsonAsync<PagedResult<RecipeListResponse>>(Options);
+        var recipes = await response.Content.ReadFromJsonAsync<Paging<RecipeListResponse>>(Options);
 
         Assert.NotNull(recipes);
-        Assert.Equal(0, recipes.PageIndex);
-        Assert.Equal(10, recipes.PageSize);
-        Assert.Equal(Recipes.All.Count, recipes.Items.Count());
+        Assert.Equal(Recipes.All.Count, recipes.Data.Count());
     }
 
     [Fact]
@@ -64,12 +61,10 @@ public class RecipeControllerTests : WebApiTestsBase
         var response = await Client.GetAsync($"/recipe?PageSize=0");
         response.EnsureSuccessStatusCode();
 
-        var recipes = await response.Content.ReadFromJsonAsync<PagedResult<RecipeListResponse>>(Options);
+        var recipes = await response.Content.ReadFromJsonAsync<Paging<RecipeListResponse>>(Options);
 
         Assert.NotNull(recipes);
-        Assert.Equal(0, recipes.PageIndex);
-        Assert.Equal(10, recipes.PageSize);
-        Assert.Equal(Recipes.All.Count, recipes.Items.Count());
+        Assert.Equal(Recipes.All.Count, recipes.Data.Count());
     }
 
     [Theory]
@@ -81,76 +76,74 @@ public class RecipeControllerTests : WebApiTestsBase
         var response = await Client.GetAsync($"/recipe?PageSize={pageSize}");
         response.EnsureSuccessStatusCode();
 
-        var recipes = await response.Content.ReadFromJsonAsync<PagedResult<RecipeListResponse>>(Options);
+        var recipes = await response.Content.ReadFromJsonAsync<Paging<RecipeListResponse>>(Options);
 
         Assert.NotNull(recipes);
-        Assert.Equal(0, recipes.PageIndex);
-        Assert.Equal(pageSize, recipes.PageSize);
-        Assert.Equal(pageSize, recipes.Items.Count());
+        Assert.Equal(pageSize, recipes.Data.Count());
     }
 
     [Fact]
     public async Task GetAllRecipes_Returns_Only_Matching_Recipes_When_Name_Is_Specified()
     {
         var seededRecipe = Recipes.WithSingleIngredient;
-        var response = await Client.GetAsync($"/recipe?Name={seededRecipe.Name.Value}");
+        var response = await Client.GetAsync($"/recipe?Filter={Uri.EscapeDataString($"Name=*{seededRecipe.Name.Value}")}");
         response.EnsureSuccessStatusCode();
 
-        var recipes = await response.Content.ReadFromJsonAsync<PagedResult<RecipeListResponse>>(Options);
+        var recipes = await response.Content.ReadFromJsonAsync<Paging<RecipeListResponse>>(Options);
 
         Assert.NotNull(recipes);
-        Assert.NotEmpty(recipes.Items);
-        Assert.Contains(recipes.Items, r => r.Name == seededRecipe.Name.Value);
+        Assert.NotEmpty(recipes.Data);
+        Assert.Contains(recipes.Data, r => r.Name == seededRecipe.Name.Value);
     }
 
     [Fact]
     public async Task GetAllRecipes_Returns_Matching_Recipes_When_RecipeType_Is_Specified()
     {
-        var response = await Client.GetAsync($"/recipe?RecipeType={nameof(RecipeType.Caffe)}");
+        var response = await Client.GetAsync($"/recipe?Filter=RecipeType={nameof(RecipeType.Caffe)}");
         response.EnsureSuccessStatusCode();
 
-        var recipes = await response.Content.ReadFromJsonAsync<PagedResult<RecipeListResponse>>(Options);
+        var recipes = await response.Content.ReadFromJsonAsync<Paging<RecipeListResponse>>(Options);
 
         Assert.NotNull(recipes);
-        Assert.NotEmpty(recipes.Items);
-        Assert.All(recipes.Items, item => Assert.Equal(RecipeType.Caffe, item.RecipeType));
+        Assert.NotEmpty(recipes.Data);
+        Assert.All(recipes.Data, item => Assert.Equal(RecipeType.Caffe, item.RecipeType));
     }
 
     [Fact]
-    public async Task GetAllRecipes_Returns_Only_Recipes_Above_MinimalDuration_When_MinimalDuration_Is_Specified()
+    public async Task GetAllRecipes_Returns_Only_Recipes_Above_MinimalDuration_When_Filter_Is_Specified()
     {
-        var response = await Client.GetAsync($"/recipe?MinimalDuration={ToQueryValue(TimeSpan.FromMinutes(30))}");
+        var response = await Client.GetAsync($"/recipe?Filter={Uri.EscapeDataString("Duration>=00:30:00")}");
         response.EnsureSuccessStatusCode();
 
-        var recipes = await response.Content.ReadFromJsonAsync<PagedResult<RecipeListResponse>>(Options);
+        var recipes = await response.Content.ReadFromJsonAsync<Paging<RecipeListResponse>>(Options);
         
         Assert.NotNull(recipes);
-        Assert.Equal(2, recipes.Items.Count());
+        Assert.Equal(2, recipes.Data.Count());
     }
 
     [Fact]
-    public async Task GetAllRecipes_Returns_Only_Recipes_At_Or_Below_MaximalDuration_When_MaximalDuration_Is_Specified()
+    public async Task GetAllRecipes_Returns_Only_Recipes_At_Or_Below_MaximalDuration_When_Filter_Is_Specified()
     {
-        var response = await Client.GetAsync($"/recipe?MaximalDuration={ToQueryValue(TimeSpan.FromMinutes(3))}");
+        var response = await Client.GetAsync($"/recipe?Filter={Uri.EscapeDataString("Duration<=00:03:00")}");
         response.EnsureSuccessStatusCode();
 
-        var recipes = await response.Content.ReadFromJsonAsync<PagedResult<RecipeListResponse>>(Options);
+        var recipes = await response.Content.ReadFromJsonAsync<Paging<RecipeListResponse>>(Options);
 
         Assert.NotNull(recipes);
-        Assert.Single(recipes.Items);
+        Assert.Single(recipes.Data);
 
     }
 
     [Fact]
-    public async Task GetAllRecipes_Returns_Recipes_In_Name_Order_When_SortParameter_Is_Specified()
+    public async Task GetAllRecipes_Returns_Recipes_In_Name_Order_When_OrderBy_Is_Specified()
     {
-        var response = await Client.GetAsync($"/recipe?SortParameter=Name&IsSortAscending=true");
+        var response = await Client.GetAsync("/recipe?OrderBy=NameIgnoreCase");
         response.EnsureSuccessStatusCode();
 
-        var recipes = await response.Content.ReadFromJsonAsync<PagedResult<RecipeListResponse>>(Options);
+        var recipes = await response.Content.ReadFromJsonAsync<Paging<RecipeListResponse>>(Options);
 
         Assert.NotNull(recipes);
-        var items = recipes.Items.ToList();
+        var items = recipes.Data.ToList();
         for (int i = 0; i < items.Count - 1; i++)
         {
             Assert.True(string.Compare(items[i].Name, items[i + 1].Name, StringComparison.OrdinalIgnoreCase) <= 0);
@@ -158,19 +151,57 @@ public class RecipeControllerTests : WebApiTestsBase
     }
     
     [Fact]
-    public async Task GetAllRecipes_Returns_Recipes_In_Name_Order_Reversed_When_SortParameter_Is_Specified()
+    public async Task GetAllRecipes_Returns_Recipes_In_Name_Order_Reversed_When_OrderBy_Is_Specified()
     {
-        var response = await Client.GetAsync($"/recipe?SortParameter=Name&IsSortAscending=false");
+        var response = await Client.GetAsync("/recipe?OrderBy=NameIgnoreCase%20desc");
         response.EnsureSuccessStatusCode();
 
-        var recipes = await response.Content.ReadFromJsonAsync<PagedResult<RecipeListResponse>>(Options);
+        var recipes = await response.Content.ReadFromJsonAsync<Paging<RecipeListResponse>>(Options);
 
         Assert.NotNull(recipes);
-        var items = recipes.Items.ToList();
+        var items = recipes.Data.ToList();
         for (int i = 0; i < items.Count - 1; i++)
         {
             Assert.True(string.Compare(items[i].Name, items[i + 1].Name, StringComparison.OrdinalIgnoreCase) >= 0);
         }
+    }
+
+    [Theory]
+    [InlineData("Filter=Unknown=1")]
+    [InlineData("Filter=AverageMark=1")]
+    [InlineData("Filter=Name")]
+    [InlineData("Filter=RecipeType=Unknown")]
+    [InlineData("Filter=Duration=text")]
+    [InlineData("Filter=Duration=-00:01:00")]
+    [InlineData("Filter=Id=text")]
+    [InlineData("Filter=Id=")]
+    [InlineData("Filter=Id>7c9e6679-7425-40de-944b-e07fc1f90ae7")]
+    [InlineData("Filter=Id=*7c9e")]
+    [InlineData("Filter=Duration=")]
+    [InlineData("Filter=Duration=*30")]
+    [InlineData("Filter=RecipeType=*Sou")]
+    [InlineData("Filter=CreatedAt=text")]
+    [InlineData("Filter=(Name=a")]
+    [InlineData("OrderBy=Unknown")]
+    public async Task GetAllRecipes_Returns_BadRequest_When_Query_Is_Not_Valid(string query)
+    {
+        var response = await Client.GetAsync($"/recipe?{query}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetAllRecipes_Returns_One_Recipe_When_Filtered_By_Id()
+    {
+        var id = Recipes.WithSingleIngredient.Id.Value;
+
+        var response = await Client.GetAsync($"/recipe?Filter=Id={id}");
+        response.EnsureSuccessStatusCode();
+
+        var recipes = await response.Content.ReadFromJsonAsync<Paging<RecipeListResponse>>(Options);
+        Assert.NotNull(recipes);
+        Assert.Equal(1, recipes.Count);
+        Assert.Equal(id, Assert.Single(recipes.Data).Id.Value);
     }
 
     [Fact]
@@ -398,7 +429,4 @@ public class RecipeControllerTests : WebApiTestsBase
         var recipe = await response.Content.ReadFromJsonAsync<RecipeResponse>(Options);
         return recipe!;
     }
-
-    private static string ToQueryValue(TimeSpan value) => 
-        Uri.EscapeDataString(value.ToString("c", CultureInfo.InvariantCulture));
 }
