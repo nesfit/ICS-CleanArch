@@ -17,13 +17,12 @@ using MediatR;
 
 namespace CookBook.Presentation.MauiApplication.ViewModels;
 
-[QueryProperty(nameof(Id), nameof(Id))]
 public partial class IngredientDetailViewModel(
     IMediator mediator,
     INavigationService navigationService,
     IMessengerService messengerService,
     IAlertService alertService)
-    : ViewModelBase(messengerService), IRecipient<IngredientEditMessage>
+    : ViewModelBase(messengerService), IQueryAttributable, IRecipient<IngredientEditMessage>
 {
     [ObservableProperty]
     public partial IngredientId Id { get; set; } = null!;
@@ -33,6 +32,12 @@ public partial class IngredientDetailViewModel(
     
     [ObservableProperty]
     public partial ObservableCollection<RecipeListResponse> RecipesUsingIngredient { get; set; } = [];
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (query.TryGetValue(nameof(Id), out var value) && value is IngredientId id)
+            Id = id;
+    }
 
     protected override async Task LoadDataAsync()
     {
