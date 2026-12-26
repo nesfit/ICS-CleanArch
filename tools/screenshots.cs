@@ -56,8 +56,10 @@ try
     Find("Save");
     Save("ingredient-edit");
 
-    Click("File");
-    Click("Ingredients");
+    // The arrow in the title, first to the detail and then to the list.
+    Click("Back");
+    Find(editIcon);
+    Click("Back");
     Click("Add ingredient");
     Find("Save");
     Save("ingredient-create");
