@@ -12,6 +12,7 @@ namespace CookBook.Application.Ingredients;
 /// Everything the user can do with ingredients.
 /// Methods that change data load the entity, let it apply its own rules and save only when everything succeeded.
 /// Methods that only read data select the response directly in the database query.
+/// They never change the entities, so they turn off change tracking by `AsNoTracking`.
 /// </summary>
 public class IngredientService(
     IRepository<Ingredient> ingredientRepository,
@@ -23,7 +24,7 @@ public class IngredientService(
         PagingOptions pagingOptions,
         CancellationToken cancellationToken = default)
     {
-        var query = ApplyFilter(filter, dbContext.Ingredients);
+        var query = ApplyFilter(filter, dbContext.Ingredients.AsNoTracking());
 
         var totalItemsCount = await query.CountAsync(cancellationToken);
 
@@ -44,6 +45,7 @@ public class IngredientService(
     public async Task<Result<IngredientResponse>> GetDetailAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var ingredient = await dbContext.Ingredients
+            .AsNoTracking()
             .Where(i => i.Id == id)
             .Select(i => new IngredientResponse(i.Id, i.Name, i.Description, i.ImageUrl))
             .FirstOrDefaultAsync(cancellationToken);

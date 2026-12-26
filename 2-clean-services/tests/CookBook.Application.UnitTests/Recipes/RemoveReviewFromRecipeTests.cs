@@ -1,7 +1,6 @@
 using CookBook.Application.ExternalInterfaces;
 using CookBook.Common.Tests;
 using CookBook.Application.Recipes;
-using CookBook.Domain.Ingredients;
 using CookBook.Domain.Recipes;
 using CookBook.Domain.Recipes.Errors;
 using CookBook.Domain.Recipes.ValueObjects;
@@ -17,7 +16,7 @@ public class RemoveReviewFromRecipeTests
     public RemoveReviewFromRecipeTests()
     {
         _recipeRepositoryMock = Substitute.For<IRecipeRepository>();
-        _service = new RecipeService(_recipeRepositoryMock, Substitute.For<IRepository<Ingredient>>(), Substitute.For<ICookBookDbContext>());
+        _service = new RecipeService(_recipeRepositoryMock, Substitute.For<IIngredientRepository>(), Substitute.For<ICookBookDbContext>());
     }
 
     [Fact]

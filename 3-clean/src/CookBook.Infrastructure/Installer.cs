@@ -25,6 +25,7 @@ public static class Installer
         services.AddScoped(typeof(IRepository<,>), typeof(EfRepository<,>));
         services.AddScoped(typeof(IRepository<Recipe, RecipeId>), typeof(EfRecipeRepository));
         services.AddScoped<IRecipeRepository, EfRecipeRepository>();
+        services.AddScoped<IIngredientRepository, EfIngredientRepository>();
         
         services.AddSingleton<IDbContextFactory<CookBookDbContext>>(sp =>
             new DbContextSqLiteFactory(sp.GetRequiredService<DbOptions>().DatabaseFilePath));

@@ -2,7 +2,6 @@ using CookBook.Application.ExternalInterfaces;
 using CookBook.Application.Recipes.Models;
 using CookBook.Application.Shared;
 using CookBook.Domain;
-using CookBook.Domain.Ingredients;
 using CookBook.Domain.Ingredients.Errors;
 using CookBook.Domain.Recipes;
 using CookBook.Domain.Recipes.Errors;
@@ -15,10 +14,11 @@ namespace CookBook.Application.Recipes;
 /// Everything the user can do with recipes.
 /// Methods that change data load the recipe, let it apply its own rules and save only when everything succeeded.
 /// Methods that only read data select the response directly in the database query.
+/// They never change the entities, so they turn off change tracking by `AsNoTracking`.
 /// </summary>
 public class RecipeService(
     IRecipeRepository recipeRepository,
-    IRepository<Ingredient> ingredientRepository,
+    IIngredientRepository ingredientRepository,
     ICookBookDbContext dbContext)
 {
     public async Task<Result<PagedResult<RecipeListResponse>>> GetListAsync(
@@ -26,7 +26,7 @@ public class RecipeService(
         PagingOptions pagingOptions,
         CancellationToken cancellationToken = default)
     {
-        var query = ApplyFilter(filter, dbContext.Recipes);
+        var query = ApplyFilter(filter, dbContext.Recipes.AsNoTracking());
 
         var totalItemsCount = await query.CountAsync(cancellationToken);
 
@@ -46,6 +46,7 @@ public class RecipeService(
         CancellationToken cancellationToken = default)
     {
         var query = dbContext.Recipes
+            .AsNoTracking()
             .Where(r => r.Ingredients.Any(i => i.IngredientId == ingredientId));
 
         return Result.Success(await SelectListResponse(query).ToListAsync(cancellationToken));
@@ -56,6 +57,7 @@ public class RecipeService(
         CancellationToken cancellationToken = default)
     {
         var query = dbContext.Recipes
+            .AsNoTracking()
             .Where(r => r.Ingredients.Any(i => i.Ingredient.Name.ToLower().Contains(ingredientNameSubstring.ToLower())));
 
         return Result.Success(await SelectListResponse(query).ToListAsync(cancellationToken));
@@ -64,10 +66,8 @@ public class RecipeService(
     public async Task<Result<RecipeResponse>> GetDetailAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var recipe = await dbContext.Recipes
+            .AsNoTracking()
             .Where(r => r.Id == id)
-            .Include(r => r.Ingredients)
-            .ThenInclude(i => i.Ingredient)
-            .Include(r => r.Reviews)
             .Select(r => new RecipeResponse(
                 r.Id,
                 r.Name,
@@ -88,7 +88,8 @@ public class RecipeService(
                     .OrderByDescending(review => review.CreatedAt)
                     .Select(review => new RecipeReviewResponse(review.Id, review.Mark, review.Description))
                     .ToList(),
-                r.AverageMark))
+                // Not `r.AverageMark`: it is computed in C#, so EF Core would have to load the whole recipe because of it.
+                r.Reviews.Average(review => (decimal?)review.Mark)))
             .FirstOrDefaultAsync(cancellationToken);
 
         return recipe is null
@@ -226,13 +227,13 @@ public class RecipeService(
 
     private async Task<Result> CheckIngredientsExistAsync(IEnumerable<RecipeIngredientData> ingredients)
     {
-        foreach (var ingredient in ingredients)
-        {
-            if (await ingredientRepository.GetByIdAsync(ingredient.IngredientId) is null)
-                return Result.Failure(IngredientErrors.IngredientNotFoundError(ingredient.IngredientId));
-        }
+        // One query for all ingredients. A query in a loop would be sent once for each of them.
+        var ingredientIds = ingredients.Select(ingredient => ingredient.IngredientId).ToList();
+        var missingIds = await ingredientRepository.GetMissingIdsAsync(ingredientIds);
 
-        return Result.Success();
+        return missingIds.Count > 0
+            ? Result.Failure(IngredientErrors.IngredientNotFoundError(missingIds[0]))
+            : Result.Success();
     }
 
     private static IQueryable<RecipeListResponse> SelectListResponse(IQueryable<Recipe> query)

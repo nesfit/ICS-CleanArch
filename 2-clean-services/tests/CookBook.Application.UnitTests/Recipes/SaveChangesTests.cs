@@ -2,7 +2,6 @@ using CookBook.Application.ExternalInterfaces;
 using CookBook.Application.Recipes;
 using CookBook.Application.Recipes.Models;
 using CookBook.Common.Tests;
-using CookBook.Domain.Ingredients;
 using CookBook.Domain.Recipes.ValueObjects;
 using NSubstitute;
 
@@ -16,7 +15,7 @@ public class SaveChangesTests
 
     public SaveChangesTests()
     {
-        _service = new RecipeService(_recipeRepositoryMock, Substitute.For<IRepository<Ingredient>>(), _dbContextMock);
+        _service = new RecipeService(_recipeRepositoryMock, Substitute.For<IIngredientRepository>(), _dbContextMock);
     }
 
     [Fact]

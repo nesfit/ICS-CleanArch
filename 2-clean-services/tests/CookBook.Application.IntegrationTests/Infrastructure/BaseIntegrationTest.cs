@@ -12,6 +12,7 @@ public abstract class BaseIntegrationTest : IAsyncLifetime
     private IServiceScope _scope = null!;
 
     protected CookBookDbContext DbContext { get; private set; } = null!;
+    protected QueryCounter QueryCounter { get; private set; } = null!;
     protected IngredientService IngredientService { get; private set; } = null!;
     protected RecipeService RecipeService { get; private set; } = null!;
     protected IngredientTestDataSet Ingredients { get; private set; } = null!;
@@ -25,6 +26,7 @@ public abstract class BaseIntegrationTest : IAsyncLifetime
         var scopedProvider = _scope.ServiceProvider;
 
         DbContext = scopedProvider.GetRequiredService<CookBookDbContext>();
+        QueryCounter = scopedProvider.GetRequiredService<QueryCounter>();
         IngredientService = scopedProvider.GetRequiredService<IngredientService>();
         RecipeService = scopedProvider.GetRequiredService<RecipeService>();
 
@@ -36,6 +38,7 @@ public abstract class BaseIntegrationTest : IAsyncLifetime
         DbContext.AddRange(Recipes.All);
         await DbContext.SaveChangesAsync();
         DbContext.ChangeTracker.Clear();
+        QueryCounter.Reset();
     }
 
     public async Task DisposeAsync()

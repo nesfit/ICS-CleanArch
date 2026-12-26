@@ -23,6 +23,7 @@ public static class Installer
         // Recipes need their own repository, which also loads the ingredients and reviews.
         services.AddScoped<IRepository<Recipe>, EfRecipeRepository>();
         services.AddScoped<IRecipeRepository, EfRecipeRepository>();
+        services.AddScoped<IIngredientRepository, EfIngredientRepository>();
         
         services.AddSingleton<IDbContextFactory<CookBookDbContext>>(sp =>
             new DbContextSqLiteFactory(sp.GetRequiredService<DbOptions>().DatabaseFilePath));

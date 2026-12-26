@@ -44,6 +44,7 @@ public sealed class SqliteMauiTestHost : IAsyncDisposable
         services.AddScoped(typeof(IRepository<,>), typeof(EfRepository<,>));
         services.AddScoped<IRepository<Recipe, RecipeId>, EfRecipeRepository>();
         services.AddScoped<IRecipeRepository, EfRecipeRepository>();
+        services.AddScoped<IIngredientRepository, EfIngredientRepository>();
 
         services.RemoveAll<IMessenger>();
         services.RemoveAll<INavigationService>();

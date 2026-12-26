@@ -29,10 +29,14 @@ public sealed class SqliteApplicationTestHost : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddApplicationServices();
-        services.AddDbContext<CookBookDbContext>(options => options.UseSqlite(connection));
+        services.AddSingleton<QueryCounter>();
+        services.AddDbContext<CookBookDbContext>((provider, options) => options
+            .UseSqlite(connection)
+            .AddInterceptors(provider.GetRequiredService<QueryCounter>()));
         services.AddScoped<ICookBookDbContext>(provider => provider.GetRequiredService<CookBookDbContext>());
         services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
         services.AddScoped<IRecipeRepository, EfRecipeRepository>();
+        services.AddScoped<IIngredientRepository, EfIngredientRepository>();
 
         return new SqliteApplicationTestHost(connection, services.BuildServiceProvider());
     }

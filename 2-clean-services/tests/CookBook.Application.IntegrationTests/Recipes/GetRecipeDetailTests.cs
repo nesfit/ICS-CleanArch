@@ -1,5 +1,5 @@
 using CookBook.Application.IntegrationTests.Infrastructure;
-using CookBook.Application.Recipes;
+using CookBook.Application.Recipes.Models;
 using CookBook.Domain.Recipes.ValueObjects;
 
 namespace CookBook.Application.IntegrationTests.Recipes;
@@ -81,6 +81,31 @@ public class GetRecipeDetailTests : BaseIntegrationTest
             Assert.Equal(expectedReview.Mark, reviewsById[expectedReview.Id].Mark);
             Assert.Equal(expectedReview.Description, reviewsById[expectedReview.Id].Description);
         }
+    }
+
+    [Fact]
+    public async Task Get_Recipe_Detail_Returns_Average_Mark_With_Fraction()
+    {
+        // Arrange
+        var recipeId = Recipes.WithTwoIngredients.Id;
+        foreach (var mark in new[] { 5, 4, 4 })
+            await RecipeService.AddReviewAsync(recipeId, new AddRecipeReviewRequest(mark, "review"));
+
+        // Act
+        var result = await RecipeService.GetDetailAsync(recipeId);
+
+        // Assert
+        Assert.Equal(4.33m, decimal.Round(result.Value.AverageMark!.Value, 2));
+    }
+
+    [Fact]
+    public async Task Get_Recipe_Detail_Does_Not_Track_Entities()
+    {
+        // Act
+        await RecipeService.GetDetailAsync(Recipes.WithSingleIngredient.Id);
+
+        // Assert
+        Assert.Empty(DbContext.ChangeTracker.Entries());
     }
 
     [Fact]

@@ -2,9 +2,7 @@ using CookBook.Application.Abstraction;
 using CookBook.Application.ExternalInterfaces;
 using CookBook.Application.Recipes.Models;
 using CookBook.Domain;
-using CookBook.Domain.Ingredients;
 using CookBook.Domain.Ingredients.Errors;
-using CookBook.Domain.Ingredients.ValueObjects;
 using CookBook.Domain.Recipes;
 using CookBook.Domain.Recipes.Errors;
 using CookBook.Domain.Recipes.ValueObjects;
@@ -15,7 +13,7 @@ public record UpdateRecipeCommand(RecipeUpdateWithIngredientsRequest Request) : 
 
 internal sealed class UpdateRecipeCommandHandler(
     IRepository<Recipe, RecipeId> recipeRepository,
-    IRepository<Ingredient, IngredientId> ingredientRepository)
+    IIngredientRepository ingredientRepository)
     : ICommandHandler<UpdateRecipeCommand, RecipeId>
 {
     public async Task<Result<RecipeId>> Handle(UpdateRecipeCommand request, CancellationToken cancellationToken)
@@ -46,15 +44,14 @@ internal sealed class UpdateRecipeCommandHandler(
 
         if (recipeRequest.Ingredients is not null)
         {
-            List<RecipeIngredientData> ingredients = [];
-            foreach (var ingredientRequest in recipeRequest.Ingredients)
-            {
-                var ingredient = await ingredientRepository.GetByIdAsync(ingredientRequest.IngredientId);
-                if (ingredient is null)
-                    return Result.Failure<RecipeId>(IngredientErrors.IngredientNotFoundError(ingredientRequest.IngredientId));
+            var ingredients = recipeRequest.Ingredients
+                .Select(i => new RecipeIngredientData(i.IngredientId, i.Amount, i.Unit))
+                .ToList();
 
-                ingredients.Add(new RecipeIngredientData(ingredientRequest.IngredientId, ingredientRequest.Amount, ingredientRequest.Unit));
-            }
+            // One query for all ingredients. A query in a loop would be sent once for each of them.
+            var missingIds = await ingredientRepository.GetMissingIdsAsync(ingredients.Select(i => i.IngredientId).ToList());
+            if (missingIds.Count > 0)
+                return Result.Failure<RecipeId>(IngredientErrors.IngredientNotFoundError(missingIds[0]));
 
             var result = recipe.UpdateIngredients(ingredients);
             if (result.IsFailure)
