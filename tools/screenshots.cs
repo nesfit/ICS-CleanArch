@@ -99,6 +99,14 @@ void Click(string name)
 {
     var element = Find(name);
     Thread.Sleep(TimeSpan.FromSeconds(1)); // a menu or a page may still be opening
+
+    // Buttons and menu items can be pressed without the mouse. A click of the mouse was sometimes lost on the CI machine.
+    if (element.Patterns.Invoke.TryGetPattern(out var invoke))
+    {
+        invoke.Invoke();
+        return;
+    }
+
     var bounds = element.BoundingRectangle;
     Mouse.Click(new System.Drawing.Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2));
 }
