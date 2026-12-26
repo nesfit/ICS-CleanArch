@@ -43,6 +43,8 @@
         <FlexLayout Wrap="Wrap"
                     Direction="Row"
                     JustifyContent="Start"
+                    AlignItems="Start"
+                    AlignContent="Start"
                     BindableLayout.ItemsSource="{Binding Ingredients}">
 
             <BindableLayout.ItemTemplate>
