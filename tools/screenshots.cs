@@ -95,7 +95,9 @@ AutomationElement Find(string name)
 
 void Click(string name)
 {
-    var bounds = Find(name).BoundingRectangle;
+    var element = Find(name);
+    Thread.Sleep(TimeSpan.FromSeconds(1)); // a menu or a page may still be opening
+    var bounds = element.BoundingRectangle;
     Mouse.Click(new System.Drawing.Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2));
 }
 
