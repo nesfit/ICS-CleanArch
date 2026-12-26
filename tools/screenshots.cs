@@ -61,11 +61,9 @@ try
     Find(editIcon);
     Click("Back");
     Click("Add ingredient");
+    // The name is empty, so the form shows an error and Save is disabled.
     Find("Save");
     Save("ingredient-create");
-
-    Click("Save");
-    Save("ingredient-create-errors");
 
     return 0;
 }
