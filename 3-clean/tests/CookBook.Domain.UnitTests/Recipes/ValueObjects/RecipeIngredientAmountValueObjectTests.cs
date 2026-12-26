@@ -21,7 +21,7 @@ public class RecipeIngredientAmountValueObjectTests
 
         Assert.True(d1.IsSuccess);
         Assert.True(d2.IsSuccess);
-        Assert.Equal(d1.Value.Value, d2.Value.Value);
+        Assert.Equal(d1.Value, d2.Value);
     }
     
     [Fact]
