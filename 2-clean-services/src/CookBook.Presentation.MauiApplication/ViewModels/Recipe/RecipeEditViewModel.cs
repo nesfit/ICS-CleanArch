@@ -178,7 +178,7 @@ public partial class RecipeEditViewModel(
 
         MessengerService.Send(new RecipeEditMessage { RecipeId = Recipe.Id });
 
-        NavigationService.SendBackButtonPressed();
+        await NavigationService.GoBackAsync();
     }
 
     [RelayCommand]

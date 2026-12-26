@@ -83,7 +83,7 @@ public partial class RecipeCreateViewModel(
 
         MessengerService.Send(new RecipeEditMessage { RecipeId = result.Value });
 
-        NavigationService.SendBackButtonPressed();
+        await NavigationService.GoBackAsync();
     }
     
     

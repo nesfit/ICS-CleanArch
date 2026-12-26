@@ -38,6 +38,6 @@ public partial class IngredientCreateViewModel(
         
         MessengerService.Send(new IngredientEditMessage { IngredientId = result.Value });
 
-        NavigationService.SendBackButtonPressed();
+        await NavigationService.GoBackAsync();
     }
 }

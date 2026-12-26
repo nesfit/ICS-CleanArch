@@ -71,6 +71,6 @@ public partial class IngredientEditViewModel(
 
         MessengerService.Send(new IngredientEditMessage { IngredientId = Id });
 
-        NavigationService.SendBackButtonPressed();
+        await NavigationService.GoBackAsync();
     }
 }
